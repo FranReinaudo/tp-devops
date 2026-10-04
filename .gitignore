@@ -1,0 +1,6 @@
+# Variables de entorno reales
+.env
+**/.env
+
+package-lock.json
+node_modules
