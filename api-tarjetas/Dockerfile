@@ -14,4 +14,4 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-ENTRYPOINT ["dotnet", "apiTarjetas.dll"]
+ENTRYPOINT ["dotnet", "ApiTarjetas.dll"]

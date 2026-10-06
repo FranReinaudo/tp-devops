@@ -1,0 +1,124 @@
+name: tp1-devops
+
+x-api-defaults: &api-defaults
+  restart: always
+  networks: [network-fintech-g14]
+  depends_on:
+    db-fintech-g14:
+      condition: service_healthy
+
+services:
+  db-fintech-g14:
+    image: ${DOCKERHUB_USER_1}/db-fintech-g14:${version_db}
+    container_name: db-fintech-g14
+    restart: always
+    env_file: ./db/.env
+    networks: [network-fintech-g14]
+    volumes:
+      - db-fintech-g14-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  api-clientes-g14:
+    <<: *api-defaults
+    image: ${DOCKERHUB_USER_2}/api-clientes-g14:${version_api_clientes}
+    container_name: api-clientes-g14
+    env_file: ./api-clientes/.env
+    environment:
+      DB_HOST: db-fintech-g14
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+  api-pagos-g14:
+    <<: *api-defaults
+    image: ${DOCKERHUB_USER_2}/api-pagos-g14:${version_api_pagos}
+    container_name: api-pagos-g14
+    env_file: ./api-pagos/.env
+    environment:
+      DB_HOST: db-fintech-g14
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
+
+  api-facturas-g14:
+    <<: *api-defaults
+    image: ${DOCKERHUB_USER_1}/api-facturas-g14:${version_api_facturas}
+    container_name: api-facturas-g14
+    env_file: ./api-facturas/.env
+    environment:
+      DB_HOST: db-fintech-g14
+      # Heap acotado para que la JVM no se pase del limite del contenedor
+      # (heap max ~ 50% de 512M + metaspace/threads/overhead en el resto).
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m -XX:MaxMetaspaceSize=96m -Xss512k -XX:+UseSerialGC"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  api-transacciones-g14:
+    <<: *api-defaults
+    image: ${DOCKERHUB_USER_1}/api-transacciones-g14:${version_api_transacciones}
+    container_name: api-transacciones-g14
+    env_file: ./api-transacciones/.env
+    environment:
+      DB_HOST: db-fintech-g14
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+
+  api-tarjetas-g14:
+    <<: *api-defaults
+    image: ${DOCKERHUB_USER_1}/api-tarjetas-g14:${version_api_tarjetas}
+    container_name: api-tarjetas-g14
+    env_file: ./api-tarjetas/.env
+    environment:
+      DB_HOST: db-fintech-g14
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
+
+  web-fintech-g14:
+    image: ${DOCKERHUB_USER_1}/web-fintech-g14:${version_web}
+    container_name: web-fintech-g14
+    restart: always
+    networks: [network-fintech-g14]
+    # Unico servicio expuesto al host: solo HTTPS (443 dentro del contenedor).
+    ports:
+      - "8443:443"
+    depends_on:
+      - api-clientes-g14
+      - api-pagos-g14
+      - api-facturas-g14
+      - api-transacciones-g14
+      - api-tarjetas-g14
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+
+networks:
+  network-fintech-g14:
+    driver: bridge
+
+volumes:
+  db-fintech-g14-data:

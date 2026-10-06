@@ -15,4 +15,4 @@ RUN apk add --no-cache openssl && \
       -out /etc/nginx/certs/server.crt \
       -days 365 \
       -subj "/CN=fintech-nova-g14"
-EXPOSE 8443
+EXPOSE 443
