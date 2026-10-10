@@ -4,3 +4,15 @@
 
 
 node_modules
+
+# Certificados y claves privadas
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Estado local de AWS y cache Python
+.local/
+__pycache__/
+*.pyc
