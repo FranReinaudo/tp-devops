@@ -85,7 +85,7 @@ services:
 
   api-tarjetas-g14:
     <<: *api-defaults
-    image: ${DOCKERHUB_USER_1}/api-tarjetas-g14:${version_api_tarjetas}
+    image: ${DOCKERHUB_USER_2}/api-tarjetas-g14:${version_api_tarjetas}
     container_name: api-tarjetas-g14
     env_file: ./api-tarjetas/.env
     environment:
@@ -103,7 +103,7 @@ services:
     networks: [network-fintech-g14]
     # Unico servicio expuesto al host: solo HTTPS (443 dentro del contenedor).
     ports:
-      - "8443:443"
+      - "443:443"
     depends_on:
       - api-clientes-g14
       - api-pagos-g14

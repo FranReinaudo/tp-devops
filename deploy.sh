@@ -5,7 +5,7 @@ umask 077
 
 usage() {
   echo "Uso: bash deploy.sh <IP-o-DNS-EC2> <ruta-clave.pem> [usuario-SSH]"
-  echo "Ubuntu 26.04; usuario predeterminado: ubuntu. HTTPS: 8443."
+  echo "Ubuntu 26.04; usuario predeterminado: ubuntu. HTTPS: 443."
 }
 [[ $# -ge 2 && $# -le 3 ]] || { usage; exit 1; }
 host=$1
@@ -111,9 +111,9 @@ for endpoint in / /api/clientes /api/pagos /api/facturas /api/transacciones /api
   passed=false
   for ((attempt=1; attempt<=30; attempt++)); do
     status=$(curl -k -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 \
-      "https://$host:8443$endpoint") || status=000
+      "https://$host$endpoint") || status=000
     if [[ $status =~ ^2[0-9][0-9]$ ]]; then
-      echo "OK HTTP $status: https://$host:8443$endpoint"
+      echo "OK HTTP $status: https://$host$endpoint"
       passed=true
       break
     fi
@@ -125,4 +125,4 @@ for endpoint in / /api/clientes /api/pagos /api/facturas /api/transacciones /api
     exit 1
   fi
 done
-echo "Despliegue verificado: https://$host:8443"
+echo "Despliegue verificado: https://$host"

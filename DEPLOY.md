@@ -9,7 +9,7 @@ La instalacion remota sigue el repositorio oficial de Docker para Ubuntu.
 
 1. Crear una EC2 **t3.medium, Ubuntu Server 26.04, x86_64**, con IP publica y
    conectividad a internet en AWS Academy.
-2. Configurar el Security Group: TCP 22 desde tu IP publica `/32`, TCP 8443 desde
+2. Configurar el Security Group: TCP 22 desde tu IP publica `/32`, TCP 443 desde
    `0.0.0.0/0`. No abrir 80, 8080 ni 3306. Permitir salida a internet para los
    repositorios, Docker Hub y las APIs externas.
 3. Descargar la clave SSH de esa instancia y guardarla fuera del repositorio.

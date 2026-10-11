@@ -59,7 +59,7 @@ Si la creás desde la consola, configurá solamente estas entradas:
 | Puerto TCP | Origen | Uso |
 | --- | --- | --- |
 | 22 | Tu IP pública `/32` | SSH |
-| 8443 | `0.0.0.0/0` | HTTPS de la aplicación |
+| 443 | `0.0.0.0/0` | HTTPS de la aplicación |
 
 No agregues entradas para 80, 8080 o 3306. La instancia debe tener IP pública,
 una subred con ruta al Internet Gateway y salida a internet para descargar
@@ -133,10 +133,11 @@ adicional si las variables de sesión ya están cargadas.
 7. **Crea un Security Group dedicado en la VPC** de la subred. Su nombre contiene
    parte del UUID. Guarda el ID inmediatamente y puede recuperar el grupo por
    nombre si el proceso se interrumpe entre la creación y el guardado.
-8. **Agrega las dos reglas de entrada**: 22 desde tu IP y 8443 desde cualquier
-   IPv4. Una regla ya existente no genera un fallo; reglas adicionales sí hacen
-   que el script se detenga. Conserva la salida que AWS asigna al crear el grupo
-   y registra las reglas reales de entrada/salida.
+8. **Configura las dos reglas de entrada**: 22 desde tu IP y 443 desde cualquier
+   IPv4. Reutiliza las reglas existentes. Si encuentra la antigua regla pública
+   TCP 8443, confirma primero que 443 esté habilitado y luego retira 8443.
+   Cualquier otra regla adicional hace que se detenga antes de modificar el grupo.
+   Conserva la salida que AWS asigna al crear el grupo y registra las reglas reales.
 9. **Lanza una única EC2**: `t3.medium`, IP pública, disco raíz `gp3` de 20 GiB,
    borrado del disco al terminar la instancia y metadatos con IMDSv2 obligatorio.
    Solo conecta el Security Group creado. Usa `--client-token` para que un
@@ -165,6 +166,19 @@ usá otro archivo de estado, por ejemplo `--state .local/sesion-2.json`, junto c
 la subred, clave e IP correspondientes. **Un archivo nuevo representa una nueva
 creación**, no elimina la EC2 anterior. Consultá y terminá desde la consola los
 recursos que ya no uses, conforme a las reglas del Lab. No hay borrado automático.
+
+### Migrar un despliegue existente de 8443 a 443
+
+Repetí `create_ec2.py` con los mismos parámetros y el mismo `--state` que usaste
+para la instancia actual. El script reutiliza esa EC2 y su Security Group, habilita
+TCP 443 y retira la regla pública TCP 8443. No borres el estado ni uses uno nuevo
+para esta migración, porque un estado nuevo corresponde a otra creación.
+
+Después ejecutá `deploy.py IP_PUBLICA_EC2 "RUTA_A_TU_CLAVE.pem" --skip-images`.
+El Compose publica `443:443` y recrea el contenedor web con ese mapeo, conservando
+el volumen de la base de datos. No es necesario reconstruir imágenes por este cambio.
+Entre ambos comandos habrá un corte de acceso web: ejecutá el deploy a continuación.
+La dirección final es `https://IP_PUBLICA_EC2/`, sin indicar puerto.
 
 ## 3. Ejecutar deploy.py
 
@@ -200,7 +214,7 @@ para repetir únicamente el despliegue cuando ya publicaste las imágenes.
    `docker compose config --format json` y toma la imagen exacta de cada servicio.
    El JSON puede incluir contraseñas: se captura en memoria y no se imprime ni
    se guarda. Rechaza `build:`, servicios inesperados y puertos publicados fuera
-   de la configuración prevista (únicamente web con `8443:443`).
+   de la configuración prevista (únicamente web con `443:443`).
 3. **Comprueba SSH y Ubuntu**: se conecta con la clave y ejecuta `CHECK_OS`, que
    valida Ubuntu 26.04 y disponibilidad de sudo sin contraseña. La primera
    conexión puede pedir confirmar la huella del servidor; verificá que sea la
@@ -240,7 +254,7 @@ coordina las etapas y `NoRedirect` evita contar una redirección como una API sa
 ## 4. Particularidades de este proyecto
 
 Aunque la consigna menciona seis, hay **siete contenedores e imágenes**: DB, cinco
-APIs y web. Los dos scripts respetan el Compose actual y HTTPS en 8443.
+APIs y web. Los dos scripts respetan el Compose actual y HTTPS en 443.
 
 Los init-scripts ya están dentro de la imagen MariaDB. También se copian como
 indica la consigna, pero no se agrega un bind mount: copiar esos archivos no
@@ -270,7 +284,7 @@ Si falla, revisá la etapa indicada:
 | Permission denied (publickey) | Usuario ubuntu y clave del key pair utilizado |
 | AWS ExpiredToken | Renovar credenciales temporales, incluido session token |
 | AWS AccessDenied | Permisos habilitados por el Lab y región permitida |
-| HTTP timeout | Entrada TCP 8443, IP actual y estado del contenedor web |
+| HTTP timeout | Entrada TCP 443, IP actual y estado del contenedor web |
 | HTTP 502 o 500 | API, conexión DB, límites de memoria y logs |
 
 Para revisar remotamente desde una sesión SSH:
@@ -293,10 +307,12 @@ pero no reemplaza la evidencia ni la explicación del grupo.
 python -m unittest discover -s tests -v
 ```
 
-Las siete pruebas simulan Docker, HTTP y AWS. Comprueban selección de imágenes,
+Las pruebas simulan Docker, HTTP y AWS. Comprueban selección de imágenes,
 rechazo de puertos extra y `build:`, que no se impriman secretos del Compose,
 consulta de los seis endpoints, rechazo de un HTTP 502 y reutilización de una
-instancia al repetir la creación. No hacen llamadas reales a AWS ni crean EC2.
+instancia al repetir la creación o migrar de 8443 a 443. También comprueban que
+un fallo al abrir 443 no retire 8443 y que no se modifiquen reglas inesperadas.
+No hacen llamadas reales a AWS ni crean EC2.
 También se validó la lectura del Compose real del proyecto. La prueba completa
 contra una EC2 de AWS Academy queda pendiente de una sesión activa del Lab.
 

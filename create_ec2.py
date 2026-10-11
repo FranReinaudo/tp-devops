@@ -29,6 +29,51 @@ def save(path, state):
     temporary.replace(path)
 
 
+def configure_ingress(args, group_id):
+    """Configura SSH y HTTPS; migra la antigua regla publica 8443 a 443."""
+    expected = {("tcp", 22, 22, args.ssh_cidr), ("tcp", 443, 443, "0.0.0.0/0")}
+    legacy = ("tcp", 8443, 8443, "0.0.0.0/0")
+
+    def inspect():
+        group = aws(args, "ec2", "describe-security-groups", "--group-ids", group_id)["SecurityGroups"][0]
+        actual = set()
+        for permission in group["IpPermissions"]:
+            if permission.get("Ipv6Ranges") or permission.get("UserIdGroupPairs") or permission.get("PrefixListIds"):
+                raise RuntimeError("El Security Group tiene entradas adicionales; revisar en AWS.")
+            for source in permission.get("IpRanges", []):
+                actual.add((permission["IpProtocol"], permission.get("FromPort"),
+                            permission.get("ToPort"), source["CidrIp"]))
+        if actual - (expected | {legacy}):
+            raise RuntimeError("El Security Group tiene reglas adicionales; revisar en AWS.")
+        return group, actual
+
+    def change(operation, rule):
+        protocol, start, end, source = rule
+        permission = [{"IpProtocol": protocol, "FromPort": start, "ToPort": end,
+                       "IpRanges": [{"CidrIp": source}]}]
+        return aws(args, "ec2", operation, "--group-id", group_id,
+                   "--ip-permissions", json.dumps(permission))
+
+    _, actual = inspect()
+    for rule in sorted(expected - actual):
+        try:
+            change("authorize-security-group-ingress", rule)
+        except subprocess.CalledProcessError as error:
+            if "InvalidPermission.Duplicate" not in (error.stderr or ""):
+                raise
+    # Confirmar que 443 esta habilitado antes de retirar el puerto anterior.
+    group, actual = inspect()
+    if not expected <= actual:
+        raise RuntimeError("No se confirmaron las reglas SSH y HTTPS 443; reintentar.")
+    if legacy in actual:
+        print("Migrando el Security Group de HTTPS 8443 a 443; ejecutar deploy.py a continuacion.", flush=True)
+        change("revoke-security-group-ingress", legacy)
+        group, actual = inspect()
+    if actual != expected:
+        raise RuntimeError("El Security Group tiene reglas diferentes a las dos esperadas.")
+    return group
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--region", required=True)
@@ -100,29 +145,11 @@ def main():
         else:
             group_id = aws(args, "ec2", "create-security-group", "--vpc-id", vpc,
                            "--group-name", group_name, "--description",
-                           "TP1 G14: SSH restringido y HTTPS 8443")["GroupId"]
+                           "TP1 G14: SSH restringido y HTTPS 443")["GroupId"]
         state["security_group_id"] = group_id
         save(args.state, state)
     group_id = state["security_group_id"]
-    for port, source in ((22, args.ssh_cidr), (8443, "0.0.0.0/0")):
-        permission = [{"IpProtocol": "tcp", "FromPort": port, "ToPort": port,
-                       "IpRanges": [{"CidrIp": source}]}]
-        try:
-            aws(args, "ec2", "authorize-security-group-ingress", "--group-id", group_id,
-                "--ip-permissions", json.dumps(permission))
-        except subprocess.CalledProcessError as error:
-            if "InvalidPermission.Duplicate" not in error.stderr:
-                raise
-    group = aws(args, "ec2", "describe-security-groups", "--group-ids", group_id)["SecurityGroups"][0]
-    actual = set()
-    for permission in group["IpPermissions"]:
-        if permission.get("Ipv6Ranges") or permission.get("UserIdGroupPairs") or permission.get("PrefixListIds"):
-            raise RuntimeError("El Security Group tiene entradas adicionales; revisar en AWS.")
-        for source in permission.get("IpRanges", []):
-            actual.add((permission["IpProtocol"], permission.get("FromPort"),
-                        permission.get("ToPort"), source["CidrIp"]))
-    if actual != {("tcp", 22, 22, args.ssh_cidr), ("tcp", 8443, 8443, "0.0.0.0/0")}:
-        raise RuntimeError("El Security Group tiene reglas diferentes a las dos esperadas.")
+    group = configure_ingress(args, group_id)
     if "instance_id" not in state:
         print("Creando una t3.medium con IP publica y disco gp3 de 20 GiB...", flush=True)
         disk = [{"DeviceName": state["root_device"], "Ebs": {

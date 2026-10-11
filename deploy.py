@@ -85,8 +85,8 @@ def load_images():
         images[name] = image
     # Este script y create_ec2.py se corresponden con el puerto actual del TP.
     ports = config["services"]["web-fintech-g14"].get("ports", [])
-    if len(ports) != 1 or str(ports[0]["published"]) != "8443" or ports[0]["target"] != 443:
-        raise ValueError("Se espera exclusivamente el mapeo HTTPS 8443:443 en web.")
+    if len(ports) != 1 or str(ports[0]["published"]) != "443" or ports[0]["target"] != 443:
+        raise ValueError("Se espera exclusivamente el mapeo HTTPS 443:443 en web.")
     if any(config["services"][name].get("ports") for name in SERVICES if name != "web-fintech-g14"):
         raise ValueError("Solo web puede publicar puertos.")
     return images
@@ -104,7 +104,7 @@ def verify(host, timeout):
     opener = urllib.request.build_opener(
         urllib.request.HTTPSHandler(context=context), NoRedirect())
     for endpoint in ENDPOINTS:
-        url = f"https://{host}:8443{endpoint}"
+        url = f"https://{host}{endpoint}"
         deadline = time.monotonic() + timeout
         last_error = "sin respuesta"
         while time.monotonic() < deadline:
@@ -191,7 +191,7 @@ def main():
     run(ssh + ["bash -s"], input=START.encode())
     print("6. Probando web y cinco APIs por HTTPS desde tu computadora...", flush=True)
     verify(args.host, args.verify_timeout)
-    print(f"Despliegue verificado: https://{args.host}:8443")
+    print(f"Despliegue verificado: https://{args.host}/")
 
 
 if __name__ == "__main__":
