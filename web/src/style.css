@@ -5,6 +5,66 @@ body {
   padding: 0 1rem;
 }
 
+.portada {
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid #333;
+}
+
+.portada-contexto {
+  margin: 0 0 0.75rem;
+  color: #555;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.portada h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  line-height: 1.2;
+}
+
+.portada-subtitulo {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.portada-integrantes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portada-integrantes li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid #bbb;
+}
+
+.portada-integrantes strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.portada-integrantes span {
+  color: #555;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 540px) {
+  .portada-integrantes {
+    grid-template-columns: 1fr;
+  }
+}
+
 nav {
   display: flex;
   gap: 0.5rem;

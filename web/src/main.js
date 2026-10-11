@@ -162,9 +162,6 @@ async function cargar(entidad, tbody, columnas) {
 }
 
 function render() {
-  const header = document.createElement('h1');
-  header.textContent = 'FinTech Nova — Panel de Microservicios';
-  app.appendChild(header);
   app.appendChild(crearNav());
   const main = document.createElement('main');
   ENTIDADES.forEach((entidad) => main.appendChild(crearSeccion(entidad)));

@@ -37,7 +37,38 @@ Para probar `/api/...` de verdad como en producción hace falta el reverse proxy
 eso el flujo real de este TP es dockerizar `web/` con NGINX sirviendo `dist/` (ver Dockerfile a
 crear) y usando `nginx/nginx.conf`, que ya viene armado con los 5 proxys.
 
-## Docker
-Este directorio **no incluye Dockerfile** — es parte de la consigna del TP escribirlo (multistage:
-`node` para `npm run build`, `nginx` para servir `dist/` + `nginx/nginx.conf`). Ver el
-`README.md` en la raíz de `tp-2026/`.
+## Portada del grupo
+
+La portada está en `index.html`, antes del panel de las APIs. Incluye los cuatro
+integrantes y sus legajos, y permanece visible al cambiar de pestaña:
+
+| Integrante | Legajo |
+| --- | --- |
+| Acosta, Joaquin Ezequiel | 86591 |
+| Bottero, Constantino | 400892 |
+| Mina, Tomás | 87680 |
+| Reinaudo, Francisco | 400281 |
+
+## Docker y actualización de la portada
+
+El `Dockerfile` construye el frontend con Node y Vite, y sirve el resultado con
+NGINX por HTTPS. Para publicar la versión con la portada, ejecutar desde la raíz
+del proyecto con una cuenta autorizada para el repositorio de Docker Hub:
+
+```powershell
+docker build --platform linux/amd64 -t joaquinacosta/web-fintech-g14:1.0.1 -f web/Dockerfile web
+docker login --username joaquinacosta
+docker push joaquinacosta/web-fintech-g14:1.0.1
+```
+
+Después de que el push termine correctamente, usar `version_web=1.0.1` en el
+`.env` de la raíz y actualizar la instancia:
+
+```powershell
+python deploy.py 54.242.64.16 "C:\Users\franr\.ssh\academy-g14.pem" --skip-images
+```
+
+En otra sesión del sandbox, reemplazar la IP por la correspondiente a esa sesión.
+Abrir la aplicación desplegada y tomar una nueva captura que muestre la URL,
+la portada con los cuatro integrantes y el panel. Una captura anterior a esta
+actualización no acredita la portada.
