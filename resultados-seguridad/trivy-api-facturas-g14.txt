@@ -1,0 +1,513 @@
+
+Report Summary
+
+┌─────────────────────────────────────────────────────────────────────────────────┬────────┬─────────────────┐
+│                                     Target                                      │  Type  │ Vulnerabilities │
+├─────────────────────────────────────────────────────────────────────────────────┼────────┼─────────────────┤
+│ sha256:699cc32db30126d03d30370ca2bbdcf50462be158384a7d3b51cdcbcd38e499a (ubuntu │ ubuntu │       37        │
+│ 22.04)                                                                          │        │                 │
+├─────────────────────────────────────────────────────────────────────────────────┼────────┼─────────────────┤
+│ app/app.jar                                                                     │  jar   │       84        │
+└─────────────────────────────────────────────────────────────────────────────────┴────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+sha256:699cc32db30126d03d30370ca2bbdcf50462be158384a7d3b51cdcbcd38e499a (ubuntu 22.04)
+======================================================================================
+Total: 37 (UNKNOWN: 0, LOW: 21, MEDIUM: 15, HIGH: 1, CRITICAL: 0)
+
+┌──────────────┬────────────────┬──────────┬──────────┬──────────────────────────────┬────────────────────────┬──────────────────────────────────────────────────────────────┐
+│   Library    │ Vulnerability  │ Severity │  Status  │      Installed Version       │     Fixed Version      │                            Title                             │
+├──────────────┼────────────────┼──────────┼──────────┼──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ gcc-12-base  │ CVE-2022-27943 │ LOW      │ affected │ 12.3.0-1ubuntu1~22.04.3      │                        │ binutils: libiberty/rust-demangle.c in GNU GCC 11.2 allows   │
+│              │                │          │          │                              │                        │ stack exhaustion in demangle_const                           │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2022-27943                   │
+├──────────────┼────────────────┼──────────┤          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libc-bin     │ CVE-2026-18374 │ MEDIUM   │          │ 2.35-0ubuntu3.15             │                        │ glibc: glibc: Heap buffer overflow via attacker-controlled   │
+│              │                │          │          │                              │                        │ fopen mode string                                            │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-18374                   │
+│              ├────────────────┤          │          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-89092 │          │          │                              │                        │ glibc: nscd stack overflow leads to degraded DNS resolution  │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-89092                   │
+├──────────────┼────────────────┤          │          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libc6        │ CVE-2026-18374 │          │          │                              │                        │ glibc: glibc: Heap buffer overflow via attacker-controlled   │
+│              │                │          │          │                              │                        │ fopen mode string                                            │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-18374                   │
+│              ├────────────────┤          │          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-89092 │          │          │                              │                        │ glibc: nscd stack overflow leads to degraded DNS resolution  │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-89092                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libexpat1    │ CVE-2025-66382 │          │          │ 2.4.7-1ubuntu0.9             │                        │ libexpat: libexpat: Denial of service via crafted file       │
+│              │                │          │          │                              │                        │ processing                                                   │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2025-66382                   │
+├──────────────┼────────────────┤          ├──────────┼──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libfreetype6 │ CVE-2026-95512 │          │ fixed    │ 2.11.1+dfsg-1ubuntu0.3       │ 2.11.1+dfsg-1ubuntu0.4 │ freetype: FreeType: Denial of Service via repeated           │
+│              │                │          │          │                              │                        │ subroutine allocations in CID font...                        │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-95512                   │
+├──────────────┼────────────────┼──────────┼──────────┼──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libgcc-s1    │ CVE-2022-27943 │ LOW      │ affected │ 12.3.0-1ubuntu1~22.04.3      │                        │ binutils: libiberty/rust-demangle.c in GNU GCC 11.2 allows   │
+│              │                │          │          │                              │                        │ stack exhaustion in demangle_const                           │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2022-27943                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libncurses6  │ CVE-2023-50495 │          │          │ 6.3-2ubuntu0.3               │                        │ ncurses: segmentation fault via _nc_wrap_entry()             │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2023-50495                   │
+├──────────────┤                │          │          │                              ├────────────────────────┤                                                              │
+│ libncursesw6 │                │          │          │                              │                        │                                                              │
+│              │                │          │          │                              │                        │                                                              │
+├──────────────┼────────────────┼──────────┤          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libpcre2-8-0 │ CVE-2026-86145 │ MEDIUM   │          │ 10.39-3ubuntu0.1             │                        │ pcre2: PCRE2: Out-of-bounds write allows arbitrary code      │
+│              │                │          │          │                              │                        │ execution via crafted regular expressions...                 │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-86145                   │
+│              ├────────────────┤          │          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-89161 │          │          │                              │                        │ pcre2: PCRE2: Memory corruption vulnerability in             │
+│              │                │          │          │                              │                        │ pcre2_jit_match                                              │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-89161                   │
+│              ├────────────────┼──────────┤          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│              │ CVE-2022-41409 │ LOW      │          │                              │                        │ pcre2: negative repeat value in a pcre2test subject line     │
+│              │                │          │          │                              │                        │ leads to inifinite...                                        │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2022-41409                   │
+├──────────────┼────────────────┼──────────┼──────────┼──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libpng16-16  │ CVE-2026-46675 │ MEDIUM   │ fixed    │ 1.6.37-3ubuntu0.6            │ 1.6.37-3ubuntu0.7      │ [Use-after-free of zlib input in `png_read_end` after        │
+│              │                │          │          │                              │                        │ incomplete zTXt, iTXt or iCCP...                             │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-46675                   │
+├──────────────┼────────────────┼──────────┤          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libssl3      │ CVE-2026-84782 │ HIGH     │          │ 3.0.2-0ubuntu1.29            │ 3.0.2-0ubuntu1.30      │ openssl: compat-openssl: openssl: Information disclosure via │
+│              │                │          │          │                              │                        │ DTLS handshake retransmission                                │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-84782                   │
+│              ├────────────────┼──────────┤          │                              │                        ├──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-35189 │ LOW      │          │                              │                        │ openssl: openssl: Denial of Service via excessive memory     │
+│              │                │          │          │                              │                        │ allocation in CRL distribution...                            │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-35189                   │
+│              ├────────────────┤          │          │                              │                        ├──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-54872 │          │          │                              │                        │ openssl: OpenSSL: Private key recovery via timing            │
+│              │                │          │          │                              │                        │ side-channel in generic elliptic curve...                    │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-54872                   │
+│              ├────────────────┤          │          │                              │                        ├──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-75805 │          │          │                              │                        │ openssl: openssl: Denial of Service via crafted CMP          │
+│              │                │          │          │                              │                        │ certificate revocation response                              │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-75805                   │
+│              ├────────────────┤          │          │                              │                        ├──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-75806 │          │          │                              │                        │ openssl: OpenSSL: Denial of Service via undersized DTLS      │
+│              │                │          │          │                              │                        │ record                                                       │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-75806                   │
+│              ├────────────────┤          │          │                              │                        ├──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-77696 │          │          │                              │                        │ openssl: OpenSSL: Private key recovery via SM2 timing        │
+│              │                │          │          │                              │                        │ side-channel                                                 │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-77696                   │
+├──────────────┼────────────────┤          ├──────────┼──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libstdc++6   │ CVE-2022-27943 │          │ affected │ 12.3.0-1ubuntu1~22.04.3      │                        │ binutils: libiberty/rust-demangle.c in GNU GCC 11.2 allows   │
+│              │                │          │          │                              │                        │ stack exhaustion in demangle_const                           │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2022-27943                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsystemd0  │ CVE-2026-40228 │          │          │ 249.11-0ubuntu3.22           │                        │ systemd: systemd-journald: Unintended output to user         │
+│              │                │          │          │                              │                        │ terminals via logger command                                 │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-40228                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libtinfo6    │ CVE-2023-50495 │          │          │ 6.3-2ubuntu0.3               │                        │ ncurses: segmentation fault via _nc_wrap_entry()             │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2023-50495                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libudev1     │ CVE-2026-40228 │          │          │ 249.11-0ubuntu3.22           │                        │ systemd: systemd-journald: Unintended output to user         │
+│              │                │          │          │                              │                        │ terminals via logger command                                 │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-40228                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libzstd1     │ CVE-2022-4899  │          │          │ 1.4.8+dfsg-3build1           │                        │ zstd: mysql: buffer overrun in util.c                        │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2022-4899                    │
+├──────────────┼────────────────┼──────────┤          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ locales      │ CVE-2026-18374 │ MEDIUM   │          │ 2.35-0ubuntu3.15             │                        │ glibc: glibc: Heap buffer overflow via attacker-controlled   │
+│              │                │          │          │                              │                        │ fopen mode string                                            │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-18374                   │
+│              ├────────────────┤          │          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-89092 │          │          │                              │                        │ glibc: nscd stack overflow leads to degraded DNS resolution  │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-89092                   │
+├──────────────┼────────────────┼──────────┤          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ login        │ CVE-2023-29383 │ LOW      │          │ 1:4.8.1-2ubuntu2.2           │                        │ shadow: Improper input validation in shadow-utils package    │
+│              │                │          │          │                              │                        │ utility chfn                                                 │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2023-29383                   │
+│              ├────────────────┤          │          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│              │ CVE-2024-56433 │          │          │                              │                        │ shadow-utils: Default subordinate ID configuration in        │
+│              │                │          │          │                              │                        │ /etc/login.defs could lead to compromise                     │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2024-56433                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ ncurses-base │ CVE-2023-50495 │          │          │ 6.3-2ubuntu0.3               │                        │ ncurses: segmentation fault via _nc_wrap_entry()             │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2023-50495                   │
+├──────────────┤                │          │          │                              ├────────────────────────┤                                                              │
+│ ncurses-bin  │                │          │          │                              │                        │                                                              │
+│              │                │          │          │                              │                        │                                                              │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ passwd       │ CVE-2023-29383 │          │          │ 1:4.8.1-2ubuntu2.2           │                        │ shadow: Improper input validation in shadow-utils package    │
+│              │                │          │          │                              │                        │ utility chfn                                                 │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2023-29383                   │
+│              ├────────────────┤          │          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│              │ CVE-2024-56433 │          │          │                              │                        │ shadow-utils: Default subordinate ID configuration in        │
+│              │                │          │          │                              │                        │ /etc/login.defs could lead to compromise                     │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2024-56433                   │
+├──────────────┼────────────────┼──────────┤          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ tar          │ CVE-2026-18477 │ MEDIUM   │          │ 1.34+dfsg-1ubuntu0.1.22.04.6 │                        │ tar: tar: TOCTOU in incremental dumpdir 'X' rename handling  │
+│              │                │          │          │                              │                        │ allows restore path...                                       │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-18477                   │
+│              ├────────────────┤          │          │                              ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-18508 │          │          │                              │                        │ tar: tar: --one-top-level hardlink targets not confined to   │
+│              │                │          │          │                              │                        │ top-level directory enabling arbitrary...                    │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-18508                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ wget         │ CVE-2021-31879 │          │          │ 1.21.2-2ubuntu1.5            │                        │ wget: authorization header disclosure on redirect            │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2021-31879                   │
+├──────────────┼────────────────┤          │          ├──────────────────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ zlib1g       │ CVE-2026-85091 │          │          │ 1:1.2.11.dfsg-2ubuntu9.2     │                        │ zlib versions 1.3.1.2 through 1.3.2 contain a heap buffer    │
+│              │                │          │          │                              │                        │ overflow vul ......                                          │
+│              │                │          │          │                              │                        │ https://avd.aquasec.com/nvd/cve-2026-85091                   │
+└──────────────┴────────────────┴──────────┴──────────┴──────────────────────────────┴────────────────────────┴──────────────────────────────────────────────────────────────┘
+
+Java (jar)
+==========
+Total: 84 (UNKNOWN: 0, LOW: 14, MEDIUM: 32, HIGH: 30, CRITICAL: 8)
+
+┌──────────────────────────────────────────────────────────────┬────────────────┬──────────┬────────┬───────────────────┬───────────────────────────────┬──────────────────────────────────────────────────────────────┐
+│                           Library                            │ Vulnerability  │ Severity │ Status │ Installed Version │         Fixed Version         │                            Title                             │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ ch.qos.logback:logback-core (app.jar)                        │ CVE-2024-12798 │ MEDIUM   │ fixed  │ 1.5.8             │ 1.5.13, 1.3.15                │ logback-core: arbitrary code execution via                   │
+│                                                              │                │          │        │                   │                               │ JaninoEventEvaluator                                         │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2024-12798                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-11226 │          │        │                   │ 1.5.19, 1.3.16                │ ch.qos.logback/logback-core: Conditional abitrary code       │
+│                                                              │                │          │        │                   │                               │ execution in logback-core                                    │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-11226                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2024-12801 │ LOW      │        │                   │ 1.5.13, 1.3.15                │ logback-core: SaxEventRecorder vulnerable to Server-Side     │
+│                                                              │                │          │        │                   │                               │ Request Forgery (SSRF) attacks                               │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2024-12801                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-10532 │          │        │                   │ 1.5.34                        │ Deserialization of untrusted data vulnerability in QOS.CH    │
+│                                                              │                │          │        │                   │                               │ Sarl logback ...                                             │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-10532                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-1225  │          │        │                   │ 1.5.25                        │ ch.qos.logback/logback-core: Malicious logback.xml           │
+│                                                              │                │          │        │                   │                               │ configuration file allows instantiation of arbitrary classes │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-1225                    │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-9828  │          │        │                   │ 1.5.33                        │ Deserialization of untrusted data vulnerability in QOS.CH    │
+│                                                              │                │          │        │                   │                               │ Sarl logback ...                                             │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-9828                    │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        ├───────────────────┼───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ com.fasterxml.jackson.core:jackson-core (app.jar)            │ CVE-2026-68494 │ HIGH     │        │ 2.17.2            │ 2.18.8, 2.21.4                │ com.fasterxml.jackson.core/jackson-core:                     │
+│                                                              │                │          │        │                   │                               │ tools.jackson.core/jackson-core: jackson-core: Denial of     │
+│                                                              │                │          │        │                   │                               │ Service via incomplete fix in async JSON...                  │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-68494                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-89407 │          │        │                   │ 2.18.11, 2.21.7, 2.22.3       │ com.fasterxml.jackson/jackson-core:                          │
+│                                                              │                │          │        │                   │                               │ tools.jackson.core/jackson-core: Jackson-core: Denial of     │
+│                                                              │                │          │        │                   │                               │ Service via regular expression backtracking                  │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-89407                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-89425 │          │        │                   │ 2.21.7, 2.22.3, 2.18.11       │ com.fasterxml.jackson.core/jackson-core: Jackson-core:       │
+│                                                              │                │          │        │                   │                               │ Denial of Service via unbounded StringBuilder growth during  │
+│                                                              │                │          │        │                   │                               │ malformed token...                                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-89425                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-18401 │ MEDIUM   │        │                   │ 2.21.1, 2.18.6                │ tools.jackson.core/jackson-core:                             │
+│                                                              │                │          │        │                   │                               │ com.fasterxml.jackson.core/jackson-core: jackson-core:       │
+│                                                              │                │          │        │                   │                               │ Denial of Service due to number length bypass in...          │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-18401                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ com.fasterxml.jackson.core:jackson-databind (app.jar)        │ CVE-2026-54512 │ HIGH     │        │                   │ 2.18.8, 3.1.4, 2.21.4         │ jackson-databind: jackson-databind: Arbitrary code execution │
+│                                                              │                │          │        │                   │                               │ via PolymorphicTypeValidator bypass                          │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-54512                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-54513 │          │        │                   │ 2.18.8, 2.21.4, 3.1.4         │ jackson-databind: Jackson-databind: Security bypass allows   │
+│                                                              │                │          │        │                   │                               │ arbitrary code execution                                     │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-54513                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-68497 │          │        │                   │ 2.18.10, 2.21.6, 2.22.2       │ com.fasterxml.jackson.core/jackson-databind:                 │
+│                                                              │                │          │        │                   │                               │ tools.jackson.core/jackson-databind: jackson-databind: CPU   │
+│                                                              │                │          │        │                   │                               │ Denial of Service via unbounded numeric parsing              │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-68497                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-91776 │          │        │                   │ 2.18.11, 2.21.7, 2.22.3       │ jackson-databind: com.fasterxml.jackson/jackson-core:        │
+│                                                              │                │          │        │                   │                               │ jackson-databind: Denial of Service via unbounded cache      │
+│                                                              │                │          │        │                   │                               │ growth in TypeDeserializerBase...                            │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-91776                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-91777 │          │        │                   │ 2.21.7, 2.18.11, 2.22.3       │ com.fasterxml.jackson.core/jackson-databind:                 │
+│                                                              │                │          │        │                   │                               │ tools.jackson.core:jackson-databind: Jackson-databind:       │
+│                                                              │                │          │        │                   │                               │ Denial of Service via quadratic forward-reference completion │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-91777                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-19032 │ MEDIUM   │        │                   │ 2.18.10, 2.21.6, 2.22.2       │ com.fasterxml.jackson.core/jackson-databind:                 │
+│                                                              │                │          │        │                   │                               │ tools.jackson.core/jackson-databind: Jackson-databind:       │
+│                                                              │                │          │        │                   │                               │ Uncontrolled URI scheme resolution in Path deserialization   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-19032                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-54514 │          │        │                   │ 2.18.8, 2.21.4, 3.1.4         │ jackson-databind: jackson-databind: Information Disclosure   │
+│                                                              │                │          │        │                   │                               │ via Eager DNS Resolution                                     │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-54514                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-54515 │          │        │                   │ 3.1.4, 2.18.9, 2.21.5, 2.22.1 │ jackson-databind: jackson-databind: Ignored properties can   │
+│                                                              │                │          │        │                   │                               │ be unexpectedly modified                                     │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-54515                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-59888 │          │        │                   │ 2.18.8, 2.21.4                │ com.fasterxml.jackson.core/jackson-databind:                 │
+│                                                              │                │          │        │                   │                               │ tools.jackson.core/jackson-databind: jackson-databind:       │
+│                                                              │                │          │        │                   │                               │ @JsonIgnore bypass in Java Records                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-59888                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-77310 │          │        │                   │ 2.18.9, 2.21.5, 2.22.1        │ com.fasterxml.jackson.core/jackson-databind:                 │
+│                                                              │                │          │        │                   │                               │ jackson-databind: Server-Side Request Forgery and internal   │
+│                                                              │                │          │        │                   │                               │ host enumeration via eager DNS...                            │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-77310                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-83557 │          │        │                   │ 2.18.10, 2.21.6, 2.22.2       │ com.fasterxml.jackson.core/jackson-databind:                 │
+│                                                              │                │          │        │                   │                               │ tools.jackson.core/jackson-databind: jackson-databind: Path  │
+│                                                              │                │          │        │                   │                               │ traversal via incomplete type validation                     │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-83557                   │
+├──────────────────────────────────────────────────────────────┼────────────────┤          │        ├───────────────────┼───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.apache.logging.log4j:log4j-api (app.jar)                 │ CVE-2026-49844 │          │        │ 2.23.1            │ 2.25.5, 2.26.1                │ org.apache.logging.log4j/log4j-api: Apache Log4j API:        │
+│                                                              │                │          │        │                   │                               │ Malformed JSON output due to improper encoding of...         │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-49844                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        ├───────────────────┼───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.apache.tomcat.embed:tomcat-embed-core (app.jar)          │ CVE-2025-24813 │ CRITICAL │        │ 10.1.30           │ 11.0.3, 10.1.35, 9.0.99       │ tomcat: Potential RCE and/or information disclosure and/or   │
+│                                                              │                │          │        │                   │                               │ information corruption with partial PUT...                   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-24813                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41293 │          │        │                   │ 9.0.118, 10.1.55, 11.0.22     │ tomcat-coyote: Apache Tomcat: HTTP/2 request headers not     │
+│                                                              │                │          │        │                   │                               │ validated                                                    │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41293                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-43512 │          │        │                   │                               │ tomcat-coyote: Apache Tomcat: Authentication bypass via      │
+│                                                              │                │          │        │                   │                               │ digest authentication                                        │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-43512                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-43515 │          │        │                   │                               │ tomcat-coyote: tomcat: Improper Authorization allows         │
+│                                                              │                │          │        │                   │                               │ security bypass                                              │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-43515                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-65182 │          │        │                   │ 11.0.25, 10.1.58, 9.0.121     │ tomcat: Apache Tomcat: Security constraint bypass due to     │
+│                                                              │                │          │        │                   │                               │ improper access control                                      │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-65182                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-65905 │          │        │                   │                               │ tomcat: Apache Tomcat: Authentication bypass via limited     │
+│                                                              │                │          │        │                   │                               │ replay attack in DIGEST authenticator...                     │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-65905                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-68525 │          │        │                   │                               │ tomcat: Apache Tomcat: Unauthorized resource access via FORM │
+│                                                              │                │          │        │                   │                               │ authentication bypass                                        │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-68525                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2024-50379 │ HIGH     │        │                   │ 11.0.2, 10.1.34, 9.0.98       │ tomcat: RCE due to TOCTOU issue in JSP compilation           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2024-50379                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2024-56337 │          │        │                   │                               │ tomcat: Incomplete fix for CVE-2024-50379 - RCE due to       │
+│                                                              │                │          │        │                   │                               │ TOCTOU issue in...                                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2024-56337                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-48988 │          │        │                   │ 11.0.8, 10.1.42, 9.0.106      │ tomcat: Apache Tomcat DoS in multipart upload                │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-48988                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-48989 │          │        │                   │ 11.0.10, 10.1.44, 9.0.108     │ tomcat: http/2 "MadeYouReset" DoS attack through HTTP/2      │
+│                                                              │                │          │        │                   │                               │ control frames                                               │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-48989                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-52520 │          │        │                   │ 11.0.9, 10.1.43, 9.0.107      │ tomcat: Apache Tomcat denial of service                      │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-52520                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-53506 │          │        │                   │ 9.0.107, 10.1.43, 11.0.9      │ tomcat: Apache Tomcat denial of service                      │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-53506                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-55752 │          │        │                   │ 11.0.11, 10.1.45, 9.0.109     │ tomcat: org.apache.tomcat/tomcat-catalina: Apache Tomcat:    │
+│                                                              │                │          │        │                   │                               │ Directory traversal via rewrite with possible RCE            │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-55752                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-24734 │          │        │                   │ 11.0.18, 10.1.52, 9.0.115     │ tomcat: Apache Tomcat: Certificate revocation bypass due to  │
+│                                                              │                │          │        │                   │                               │ improper OCSP response validation...                         │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-24734                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-24880 │          │        │                   │ 9.0.116, 10.1.52, 11.0.20     │ Apache Tomcat: Apache Tomcat: HTTP Request/Response          │
+│                                                              │                │          │        │                   │                               │ Smuggling via invalid chunk extension                        │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-24880                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-34483 │          │        │                   │ 9.0.116, 10.1.54, 11.0.21     │ Apache Tomcat: Apache Tomcat: Information disclosure due to  │
+│                                                              │                │          │        │                   │                               │ improper encoding in JsonAccessLogValve...                   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-34483                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-34487 │          │        │                   │ 9.0.117, 10.1.54, 11.0.21     │ Apache Tomcat: Apache Tomcat: Information disclosure via     │
+│                                                              │                │          │        │                   │                               │ sensitive data in log files...                               │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-34487                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41284 │          │        │                   │ 9.0.118, 10.1.55, 11.0.22     │ tomcat: Apache Tomcat: Denial of Service due to uncontrolled │
+│                                                              │                │          │        │                   │                               │ resource allocation                                          │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41284                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-42498 │          │        │                   │                               │ tomcat-coyote: Apache Tomcat: Information disclosure due to  │
+│                                                              │                │          │        │                   │                               │ HTTP Authentication Header exposure during...                │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-42498                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-43513 │          │        │                   │                               │ tomcat-catalina: Apache Tomcat: Improper Handling of Case    │
+│                                                              │                │          │        │                   │                               │ Sensitivity in LockOutRealm                                  │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-43513                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2024-52317 │ MEDIUM   │        │                   │ 9.0.96, 10.1.31, 11.0.0       │ tomcat: Apache Tomcat: Request/response mix-up with HTTP/2   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2024-52317                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-31650 │          │        │                   │ 9.0.104, 10.1.40, 11.0.6      │ tomcat: Apache Tomcat: DoS via malformed HTTP/2              │
+│                                                              │                │          │        │                   │                               │ PRIORITY_UPDATE frame                                        │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-31650                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-49124 │          │        │                   │ 11.0.8, 10.1.42, 9.0.106      │ Apache Tomcat installer for Windows has an untrusted search  │
+│                                                              │                │          │        │                   │                               │ path vulnerability                                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-49124                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-49125 │          │        │                   │                               │ tomcat: Apache Tomcat: Security constraint bypass for        │
+│                                                              │                │          │        │                   │                               │ pre/post-resources                                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-49125                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-55668 │          │        │                   │                               │ org.apache.tomcat/tomcat-catalina: tomcat: Apache Tomcat:    │
+│                                                              │                │          │        │                   │                               │ session fixation via rewrite valve                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-55668                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-66614 │          │        │                   │ 11.0.15, 10.1.50, 9.0.113     │ tomcat: Client certificate verification bypass due to        │
+│                                                              │                │          │        │                   │                               │ virtual host mapping                                         │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-66614                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-25854 │          │        │                   │ 9.0.116, 10.1.53, 11.0.20     │ Apache Tomcat: Apache Tomcat: Open Redirect vulnerability    │
+│                                                              │                │          │        │                   │                               │ via LoadBalancerDrainingValve                                │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-25854                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-31651 │ LOW      │        │                   │ 9.0.104, 10.1.40, 11.0.6      │ tomcat: Apache Tomcat: Bypass of rules in Rewrite Valve      │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-31651                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-46701 │          │        │                   │ 9.0.105, 10.1.41, 11.0.7      │ tomcat: Apache Tomcat: Security constraint bypass for CGI    │
+│                                                              │                │          │        │                   │                               │ scripts                                                      │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-46701                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-55754 │          │        │                   │ 11.0.11, 10.1.45, 9.0.109     │ org.apache.tomcat/tomcat-juli: tomcat: Apache Tomcat:        │
+│                                                              │                │          │        │                   │                               │ console manipulation                                         │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-55754                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-61795 │          │        │                   │ 11.0.12, 10.1.47, 9.0.110     │ tomcat: org.apache.tomcat/tomcat-catalina: Apache Tomcat:    │
+│                                                              │                │          │        │                   │                               │ Denial of service                                            │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-61795                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-43514 │          │        │                   │ 9.0.118, 10.1.55, 11.0.22     │ tomcat: Apache Tomcat: Information disclosure via AJP secret │
+│                                                              │                │          │        │                   │                               │ timing discrepancy                                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-43514                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        ├───────────────────┼───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.springframework.boot:spring-boot (app.jar)               │ CVE-2025-22235 │ HIGH     │        │ 3.3.4             │ 3.3.11, 3.4.5                 │ org.springframework.boot/spring-boot: Spring Boot            │
+│                                                              │                │          │        │                   │                               │ EndpointRequest.to() creates wrong matcher if actuator       │
+│                                                              │                │          │        │                   │                               │ endpoint is not...                                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-22235                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-40973 │          │        │                   │ 4.0.6, 3.5.14                 │ Spring Boot: Spring Boot: Arbitrary Code Execution and       │
+│                                                              │                │          │        │                   │                               │ Session Hijacking via predictable...                         │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-40973                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.springframework.boot:spring-boot-autoconfigure (app.jar) │ CVE-2026-41001 │ MEDIUM   │        │                   │ 4.0.7, 3.5.15                 │ spring-boot: Spring Boot: Local attacker can manipulate data │
+│                                                              │                │          │        │                   │                               │ directory due to predictable...                              │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41001                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.springframework.data:spring-data-commons (app.jar)       │ CVE-2026-41716 │ HIGH     │        │                   │ 4.0.6, 3.5.12                 │ Spring Data Commons: Spring Data Commons: Denial of Service  │
+│                                                              │                │          │        │                   │                               │ due to cache...                                              │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41716                   │
+│                                                              ├────────────────┼──────────┤        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41711 │ MEDIUM   │        │                   │                               │ Spring Data Commons: Spring Data Commons: Denial of Service  │
+│                                                              │                │          │        │                   │                               │ via parsing Sort...                                          │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41711                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41721 │          │        │                   │                               │ Spring Data Commons: Spring Data Commons: Denial of Service  │
+│                                                              │                │          │        │                   │                               │ via specially crafted...                                     │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41721                   │
+├──────────────────────────────────────────────────────────────┼────────────────┤          │        ├───────────────────┼───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.springframework:spring-context (app.jar)                 │ CVE-2024-38820 │          │        │ 6.1.13            │ 6.1.14                        │ The fix for CVE-2022-22968 made disallowedFieldspatterns in  │
+│                                                              │                │          │        │                   │                               │ DataBinder ...                                               │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2024-38820                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-22233 │ LOW      │        │                   │ 6.2.7, 6.1.20                 │ CVE-2024-38820 ensured Locale-independent, lowercase         │
+│                                                              │                │          │        │                   │                               │ conversion for bo ...                                        │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-22233                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.springframework:spring-core (app.jar)                    │ CVE-2025-41249 │ HIGH     │        │                   │ 6.2.11                        │ org.springframework/spring-core: Spring Framework Annotation │
+│                                                              │                │          │        │                   │                               │ Detection Vulnerability                                      │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-41249                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41848 │ LOW      │        │                   │ 7.0.8, 6.2.19                 │ spring-framework: Spring Framework: Regular Expression       │
+│                                                              │                │          │        │                   │                               │ Denial of Service in AntPathMatcher                          │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41848                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│ org.springframework:spring-expression (app.jar)              │ CVE-2026-41850 │ HIGH     │        │                   │                               │ spring-framework: Spring Framework: Denial of Service via    │
+│                                                              │                │          │        │                   │                               │ specially crafted SpEL expressions                           │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41850                   │
+│                                                              ├────────────────┼──────────┤        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41851 │ MEDIUM   │        │                   │                               │ Spring Framework: Spring Framework: Denial of Service via    │
+│                                                              │                │          │        │                   │                               │ unbounded cache growth in...                                 │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41851                   │
+│                                                              ├────────────────┼──────────┤        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41852 │ LOW      │        │                   │                               │ spring-framework: org.springframework/spring-expression:     │
+│                                                              │                │          │        │                   │                               │ Spring Framework: SpEL vulnerability allows unintended       │
+│                                                              │                │          │        │                   │                               │ application logic invocation                                 │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41852                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.springframework:spring-web (app.jar)                     │ CVE-2024-38820 │ MEDIUM   │        │                   │ 6.1.14                        │ The fix for CVE-2022-22968 made disallowedFieldspatterns in  │
+│                                                              │                │          │        │                   │                               │ DataBinder ...                                               │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2024-38820                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-41234 │          │        │                   │ 6.2.8, 6.1.21                 │ springframework: Reflected download attack in Spring         │
+│                                                              │                │          │        │                   │                               │ Framework with non-ASCII headers                             │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-41234                   │
+├──────────────────────────────────────────────────────────────┼────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ org.springframework:spring-webmvc (app.jar)                  │ CVE-2026-47884 │ CRITICAL │        │                   │ 7.0.9                         │ org.springframework/spring-webmvc: Spring Framework: Remote  │
+│                                                              │                │          │        │                   │                               │ Code Execution via improper path limitation in XsltView...   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-47884                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2024-38819 │ HIGH     │        │                   │ 6.1.14                        │ org.springframework:spring-webmvc: Path traversal            │
+│                                                              │                │          │        │                   │                               │ vulnerability in functional web frameworks                   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2024-38819                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41842 │          │        │                   │ 7.0.8, 6.2.19                 │ spring-framework: Spring Framework: Denial of Service when   │
+│                                                              │                │          │        │                   │                               │ resolving static resources                                   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41842                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41845 │          │        │                   │                               │ org.springframework: Spring Framework: Cross-site scripting  │
+│                                                              │                │          │        │                   │                               │ (XSS) via incorrect JavaScript escaping                      │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41845                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2025-41242 │ MEDIUM   │        │                   │ 6.2.10                        │ org.springframework/spring-webmvc: Spring Framework MVC path │
+│                                                              │                │          │        │                   │                               │ traversal vulnerability                                      │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2025-41242                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-22737 │          │        │                   │ 7.0.6, 6.2.17                 │ Spring Framework: Spring Framework: Information disclosure   │
+│                                                              │                │          │        │                   │                               │ via Java scripting engine enabled template...                │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-22737                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-22745 │          │        │                   │ 7.0.7, 6.2.18                 │ spring-webflux: Spring MVC and Spring WebFlux: Denial of     │
+│                                                              │                │          │        │                   │                               │ Service via slow static...                                   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-22745                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41841 │          │        │                   │ 7.0.8, 6.2.19                 │ Spring Framework: Spring MVC and WebFlux applications:       │
+│                                                              │                │          │        │                   │                               │ Information Disclosure via static resource...                │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41841                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41843 │          │        │                   │                               │ spring-webflux: spring-webmvc: Spring Framework: Information │
+│                                                              │                │          │        │                   │                               │ Disclosure via Path Traversal                                │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41843                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41844 │          │        │                   │                               │ Spring Framework: Spring Framework: Open Redirect via        │
+│                                                              │                │          │        │                   │                               │ crafted link                                                 │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41844                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41846 │          │        │                   │                               │ Spring Framework: Spring Framework: Cross-site scripting     │
+│                                                              │                │          │        │                   │                               │ (XSS) via user-supplied values in JSP...                     │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41846                   │
+│                                                              ├────────────────┤          │        │                   │                               ├──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-41853 │          │        │                   │                               │ Spring Framework: Spring Framework: Request smuggling        │
+│                                                              │                │          │        │                   │                               │ vulnerability in Spring MVC and WebFlux...                   │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-41853                   │
+│                                                              ├────────────────┼──────────┤        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-22735 │ LOW      │        │                   │ 7.0.6, 6.2.17                 │ org.springframework/spring-webmvc:                           │
+│                                                              │                │          │        │                   │                               │ org.springframework/spring-webflux: Spring MVC and WebFlux:  │
+│                                                              │                │          │        │                   │                               │ Stream corruption vulnerability when using Server-Sent...    │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-22735                   │
+│                                                              ├────────────────┤          │        │                   ├───────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                              │ CVE-2026-22741 │          │        │                   │ 7.0.7, 6.2.18                 │ Spring MVC: Spring WebFlux: Spring MVC and Spring WebFlux:   │
+│                                                              │                │          │        │                   │                               │ Denial of Service...                                         │
+│                                                              │                │          │        │                   │                               │ https://avd.aquasec.com/nvd/cve-2026-22741                   │
+└──────────────────────────────────────────────────────────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────────────────────┴──────────────────────────────────────────────────────────────┘

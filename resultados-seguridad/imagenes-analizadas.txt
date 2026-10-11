@@ -1,0 +1,7 @@
+/api-clientes-g14 | tminad/api-clientes-g14:1.0.0 | sha256:00d206be7a7d517cf5a203e746e0abcf2c61a9a4453dc10361b81c2f5706ad67
+/api-facturas-g14 | joaquinacosta/api-facturas-g14:1.0.0 | sha256:699cc32db30126d03d30370ca2bbdcf50462be158384a7d3b51cdcbcd38e499a
+/api-pagos-g14 | tminad/api-pagos-g14:1.0.0 | sha256:308d683c85eb45a3610f792d6209405d07a302d91e12a3db1ccd7e435b74a6d3
+/api-tarjetas-g14 | tminad/api-tarjetas-g14:1.0.0 | sha256:0984fbea8b749237f7d3077350a9d720e1c71c3839a9e616c3a92416b0b11e71
+/api-transacciones-g14 | joaquinacosta/api-transacciones-g14:1.0.0 | sha256:c9654341d22ab1cf1431cb0e4d8ba0dee9283639757ca94346d862fff68d4026
+/db-fintech-g14 | joaquinacosta/db-fintech-g14:1.0.1 | sha256:671d8d6b7341237193d7ad5466f1f4fb4aaa1ebd77bed84c95e4baa33dc3f262
+/web-fintech-g14 | joaquinacosta/web-fintech-g14:1.0.1 | sha256:02e1f886b3bc36a01e740e5db8e6336276d2929a74aed7e5e8f92722a697579f

@@ -1,0 +1,6 @@
+2026-10-11T23:32:04Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-10-11T23:32:09Z	INFO	Detected OS	family="debian" version="12.15"
+2026-10-11T23:32:09Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=92
+2026-10-11T23:32:09Z	INFO	Number of language-specific files	num=3
+2026-10-11T23:32:09Z	INFO	[dotnet-core] Detecting vulnerabilities...
+2026-10-11T23:32:09Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.75/guide/scanner/vulnerability#severity-selection for details.
