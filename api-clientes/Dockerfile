@@ -8,6 +8,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . . 
 
+# Quitamos el usuario Root
+USER app 
+
 ENTRYPOINT ["python"]
 
 CMD ["main.py"]

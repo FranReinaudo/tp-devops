@@ -26,6 +26,9 @@ WORKDIR /app
 # A la etapa de compilacion la llamamos build ( AS build ), buscamos el .jar generado y lo copiamos en esta nueva imagen
 COPY --from=build /app/target/*.jar app.jar
 
+# Sacamos el usuario root
+USER app
+
 # La aplicacion dentro del contenedor escucha en el puerto 8080
 EXPOSE 8080
 
