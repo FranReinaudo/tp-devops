@@ -26,6 +26,10 @@ WORKDIR /app
 # A la etapa de compilacion la llamamos build ( AS build ), buscamos el .jar generado y lo copiamos en esta nueva imagen
 COPY --from=build /app/target/*.jar app.jar
 
+RUN groupadd --gid 10001 app && \
+    useradd --uid 10001 --gid app --create-home \
+      --shell /usr/sbin/nologin app
+
 # Sacamos el usuario root
 USER app
 
