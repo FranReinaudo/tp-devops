@@ -288,7 +288,7 @@ Ningún contenedor ejecuta su proceso principal como `root`.
 | `api-clientes` | `app` (uid 10001) | `groupadd` + `useradd --shell /usr/sbin/nologin` + `USER app` |
 | `api-pagos` | `node` (uid 1000) | `USER node` — la imagen oficial de Node ya provee el usuario |
 | `api-facturas` | `app` (uid 10001) | `groupadd` + `useradd` + `USER app` |
-| `api-transacciones` | `app` | `USER app` — **ver aviso al inicio del documento** |
+| `api-transacciones` | `app` (uid 10001) | `addgroup` + `adduser` + `USER app` (BusyBox, no `useradd`) |
 | `api-tarjetas` | `app` (uid 1654) | `USER app` — la imagen `aspnet:8.0` ya provee el usuario |
 | `web` | `nginx` | `USER nginx`, con preparación previa (ver abajo) |
 
@@ -356,6 +356,11 @@ Se analizaron las siete imágenes con **Trivy 0.75.0** y los siete `Dockerfile` 
 **Checkov 3.3.27**, el 11/10/2026 23:30 UTC. Los resultados completos están en
 [`resultados-seguridad/`](resultados-seguridad/).
 
+El archivo `resultados-seguridad/imagenes-analizadas.txt` registra cada imagen escaneada **por tag
+y por digest `sha256`**, de modo que los resultados son trazables a un artefacto concreto. Los
+hallazgos corresponden a esos digests publicados en Docker Hub al momento del escaneo; cualquier
+reconstrucción posterior produce un digest distinto y requeriría volver a analizar.
+
 ### 5.1. Trivy — vulnerabilidades por imagen
 
 | Imagen | Base final | Total | CRITICAL | HIGH |
@@ -379,14 +384,52 @@ Esto constituye evidencia empírica, medida sobre nuestras propias imágenes, de
 multistage e imágenes base mínimas reduce la superficie de ataque. No lo aplicamos solo porque el
 enunciado lo pedía: el escaneo lo confirma.
 
-**Sobre los hallazgos pendientes.** Las vulnerabilidades reportadas provienen de las imágenes base
-oficiales, no de código propio. Las nueve clasificadas como CRITICAL se concentran en
-`api-pagos`, `api-tarjetas` y `api-transacciones`. No se remediaron en esta entrega: hacerlo
-implicaría migrar a bases más pequeñas (por ejemplo, variantes Alpine de Node y .NET) y verificar
-que cada servicio siga funcionando, lo cual se identifica como mejora posible y no como trabajo
-realizado.
+Ninguna de las vulnerabilidades reportadas proviene de código propio: todas están en paquetes de
+las imágenes base oficiales.
 
-### 5.2. Checkov — análisis estático de los Dockerfile
+### 5.2. Las vulnerabilidades CRITICAL en detalle
+
+Los nueve hallazgos CRITICAL se concentran en tres imágenes y corresponden a **tres CVE distintas**:
+
+| CVE | Paquete | Imágenes | Estado en el repositorio | Remediable |
+|---|---|---|---|---|
+| `CVE-2026-13221` | `perl-base` 5.36.0-7+deb12u3 | api-pagos, api-tarjetas | corregida en `5.36.0-7+deb12u4` | **Sí** |
+| `CVE-2023-45853` | `zlib1g` 1:1.2.13.dfsg-1 | api-pagos, api-tarjetas | `will_not_fix` | No |
+| `CVE-2025-68121` | Go `stdlib` v1.22.12 | api-transacciones | corregida en Go 1.24.13 / 1.25.7 | **Sí** |
+
+**`CVE-2025-68121` es la más relevante de las tres.** Afecta a `crypto/tls` de la biblioteca
+estándar de Go y consiste en una validación incorrecta de certificados. No es un hallazgo teórico
+en un componente que el servicio no utiliza: `api-transacciones` realiza una llamada HTTPS saliente
+a `https://ipapi.co` para enriquecer las transacciones con el país de origen, de modo que ejercita
+exactamente ese código.
+
+La corrección no requiere modificar el código de la aplicación. El binario se compila con
+`golang:1.22-alpine` y la biblioteca estándar queda enlazada estáticamente; basta con elevar la
+versión de la imagen de compilación. El `go.mod` declara `go 1.22`, pero Go mantiene
+compatibilidad hacia atrás, por lo que un compilador más reciente produce el mismo programa contra
+una biblioteca estándar corregida.
+
+**`CVE-2026-13221` (perl-base)** tiene corrección publicada en el repositorio de Debian. Afecta a
+`api-pagos` y `api-tarjetas`, cuyas bases (`node:24-bookworm-slim` y `aspnet:8.0`) derivan de
+Debian bookworm. Reconstruir las imágenes volviendo a descargar la base incorporaría el paquete
+corregido.
+
+**`CVE-2023-45853` (zlib1g)** está marcada `will_not_fix`: Debian no publicó una versión corregida
+para bookworm, por lo que no existe paquete que instalar. Se documenta como riesgo aceptado por
+ausencia de parche en el canal oficial de la distribución, no por omisión.
+
+Ninguna de las tres se remedió en esta entrega. Las dos de Debian desaparecerían migrando
+`api-pagos` y `api-tarjetas` a variantes Alpine; la de Go, elevando la imagen de compilación. Ambas
+acciones figuran entre las mejoras identificadas (sección 7).
+
+> **Nota sobre el conteo.** El resumen de Trivy informa `CRITICAL: 4` para `api-pagos` y para
+> `api-tarjetas`, mientras que la tabla de resultados enumera dos CVE en cada una. El propio log
+> advierte: *"Using severities from other vendors for some vulnerabilities"*. Trivy recurre a la
+> clasificación de otros proveedores cuando el mantenedor de la distribución no asignó severidad, y
+> el total agregado y la tabla no siempre coinciden. Se reportan aquí las CVE efectivamente
+> enumeradas.
+
+### 5.3. Checkov — análisis estático de los Dockerfile
 
 **252 verificaciones superadas, 8 fallidas.** Las ocho son de dos tipos:
 
@@ -398,6 +441,9 @@ cinco APIs esperan con `depends_on: condition: service_healthy` antes de arranca
 
 Es una decisión válida pero menos portable: un `HEALTHCHECK` en la imagen funcionaría también con
 `docker run` suelto, sin depender de Compose. Se identifica como mejora posible.
+
+Que `CKV_DOCKER_3` falle en **un solo** archivo es, en sí mismo, un dato: confirma que el análisis
+se ejecutó después de incorporar los usuarios no-root. De lo contrario habría fallado en seis.
 
 **`CKV_DOCKER_3` — "Ensure that a user for the container has been created" (1 ocurrencia, en
 `db/Dockerfile`).**
