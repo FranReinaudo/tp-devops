@@ -179,15 +179,9 @@ construcción de la imagen, según [web/Dockerfile](web/Dockerfile).
 
 ## 7. Capturas complementarias del entorno AWS
 
-Se incluyen también las otras cinco capturas de la carpeta original, de modo que
-este documento contiene **las diez imágenes entregadas**. Las imágenes de esta
-sección muestran otros recursos del entorno: el Security Group de los VPC
-Endpoints y la VPC predeterminada. Las reglas y la VPC de la instancia del TP
-son las documentadas en las secciones 2 y 3.
-
 ### 7.1. Security Group de los VPC Endpoints: entrada
 
-Archivo original: `image.png`. Muestra el grupo `sg-0a6fa530ddb35f2f4`, descrito
+Muestra el grupo `sg-0a6fa530ddb35f2f4`, descrito
 como **Security group for VPC Endpoints**, en la VPC `vpc-0b3e44671d61515c3`.
 Es un grupo diferente de `sg-0ea124947e5df41a5`, asociado a nuestra EC2.
 
@@ -195,7 +189,7 @@ Es un grupo diferente de `sg-0ea124947e5df41a5`, asociado a nuestra EC2.
 
 ### 7.2. Security Group de los VPC Endpoints: salida
 
-Archivo original: `image2.png`. Muestra la pestaña de salida del mismo grupo de
+Muestra la pestaña de salida del mismo grupo de
 VPC Endpoints, con una regla de todo el tráfico. La columna de destino no está
 visible en esta captura.
 
@@ -203,7 +197,7 @@ visible en esta captura.
 
 ### 7.3. Edición de la regla de entrada de los VPC Endpoints
 
-Archivo original: `image3.png`. La pantalla de edición muestra HTTPS por TCP 443
+La pantalla de edición muestra HTTPS por TCP 443
 con origen `10.0.0.0/16`. Al ser una pantalla de edición, por sí sola no acredita
 que se hayan guardado cambios.
 
@@ -211,7 +205,7 @@ que se hayan guardado cambios.
 
 ### 7.4. Edición de la regla de salida de los VPC Endpoints
 
-Archivo original: `image4.png`. La pantalla de edición muestra todo el tráfico
+La pantalla de edición muestra todo el tráfico
 con destino `10.0.0.0/16`. Al igual que la anterior, documenta los valores
 visibles en el formulario, sin confirmar su guardado.
 
@@ -219,26 +213,10 @@ visibles en el formulario, sin confirmar su guardado.
 
 ### 7.5. VPC predeterminada del entorno
 
-Archivo original: `image9.png`. Muestra la VPC predeterminada
+Muestra la VPC predeterminada
 `vpc-05d9dce5cbb231d81`, con CIDR `172.31.0.0/16`, y su mapa de recursos.
 La instancia documentada corre en **Lab VPC**, `vpc-0b3e44671d61515c3`, como
 confirman las capturas de instancia y subred de las secciones anteriores.
 
 ![Detalle y mapa de recursos de la VPC predeterminada del entorno](docs/evidencias/aws/10-vpc-predeterminada.png)
 
-### Índice de las diez capturas originales
-
-Todas las imágenes se copiaron sin modificaciones a `docs/evidencias/aws/`.
-
-| Archivo original | Copia incluida en el proyecto | Sección |
-| --- | --- | --- |
-| `image.png` | [06-endpoints-sg-entrada.png](docs/evidencias/aws/06-endpoints-sg-entrada.png) | 7.1 |
-| `image2.png` | [07-endpoints-sg-salida.png](docs/evidencias/aws/07-endpoints-sg-salida.png) | 7.2 |
-| `image3.png` | [08-endpoints-edicion-entrada.png](docs/evidencias/aws/08-endpoints-edicion-entrada.png) | 7.3 |
-| `image4.png` | [09-endpoints-edicion-salida.png](docs/evidencias/aws/09-endpoints-edicion-salida.png) | 7.4 |
-| `image5.png` | [01-instancia.png](docs/evidencias/aws/01-instancia.png) | 1 |
-| `image6.png` | [02-ami.png](docs/evidencias/aws/02-ami.png) | 1 |
-| `image7.png` | [04-security-group.png](docs/evidencias/aws/04-security-group.png) | 3 |
-| `image8.png` | [05-aplicacion-https.png](docs/evidencias/aws/05-aplicacion-https.png) | 6 |
-| `image9.png` | [10-vpc-predeterminada.png](docs/evidencias/aws/10-vpc-predeterminada.png) | 7.5 |
-| `image10.png` | [03-subred-rutas.png](docs/evidencias/aws/03-subred-rutas.png) | 2 |
