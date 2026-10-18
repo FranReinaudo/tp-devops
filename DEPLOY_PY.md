@@ -10,7 +10,6 @@ Hay dos scripts independientes:
 Podés crear la EC2 desde la consola y usar solamente `deploy.py`. Automatizar
 también la infraestructura es conveniente cuando repetís sesiones del sandbox:
 evita repetir la configuración del Security Group y permite registrar los IDs.
-No es necesario ejecutar `deploy.sh` además de `deploy.py`: son alternativas.
 
 Ambos scripts usan la biblioteca estándar de **Python 3.10 o superior**, sin
 `pip install` ni boto3. `deploy.py` invoca Docker y OpenSSH; `create_ec2.py` invoca

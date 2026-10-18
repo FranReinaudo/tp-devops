@@ -81,14 +81,21 @@ compose elimina esa posibilidad.
 
 ### 1.4. Cómo llegan los secretos a la EC2
 
-**Nunca por el repositorio.** El `deploy.sh` los empaqueta y los transfiere por **tar sobre SSH**:
+**Nunca por el repositorio.** El `deploy.py` los empaqueta y los transfiere por **tar sobre SSH**,
+sin que el archivo intermedio llegue a tocar el disco:
+
+```python
+with tempfile.TemporaryFile() as bundle:                  # solo en memoria/temporal
+    with tarfile.open(fileobj=bundle, mode="w:gz") as archive:
+        for name in files + ["db/init-scripts"]:          # compose, .env y los init-scripts
+            archive.add(ROOT / name, arcname=name)
+    bundle.seek(0)
+    run(ssh + ['umask 077; tar -xzf - -C "$HOME/tp1-devops"'], stdin=bundle)
+```
+
+Ya en la instancia, antes de levantar nada:
 
 ```bash
-files=(docker-compose.yml .env)
-files+=("$directory/.env")        # el .env de cada servicio
-...
-ssh "${ssh_options[@]}" "$remote" 'umask 077; tar -xzf - -C "$HOME/tp1-devops"'
-...
 chmod 600 .env db/.env api-*/.env
 ```
 
@@ -185,7 +192,7 @@ sí misma.
 |---|---|---|
 | **Build-time** (elegida) | Autocontenida, sin pasos extra en el despliegue | La clave privada queda en una imagen pública |
 | **Runtime** (entrypoint) | La clave se crea en la capa de escritura del contenedor, que no se distribuye | Certificado distinto en cada reinicio; requiere un script adicional |
-| **Montada desde el host** | No está ni en la imagen ni en el repositorio | El `deploy.sh` debe generarla y copiarla; más pasos dentro de la ventana de dos horas |
+| **Montada desde el host** | No está ni en la imagen ni en el repositorio | El `deploy.py` debe generarla y copiarla; más pasos dentro de la ventana de dos horas |
 
 ### 2.5. Cómo evitamos subir la clave privada al repositorio
 
@@ -469,7 +476,7 @@ redundante y podría interferir con la fase de inicialización, que sí requiere
   entre integrantes o entre despliegues.
 - **Multistage** en Java, Go, .NET y la web: la imagen final no contiene compiladores, SDKs ni
   código fuente. Solo el artefacto necesario para ejecutar.
-- **`--platform linux/amd64`** en el build del `deploy.sh`, para que las imágenes construidas en
+- **`--platform linux/amd64`** en el build del `deploy.py`, para que las imágenes construidas en
   equipos con otra arquitectura funcionen en la instancia EC2.
 
 **En la orquestación**
@@ -489,8 +496,10 @@ redundante y podría interferir con la fase de inicialización, que sí requiere
 - **`.gitattributes`** con `*.sh text eol=lf`. Garantiza que ningún script llegue con finales de
   línea de Windows (CRLF) al ejecutarse en Linux, sin importar el sistema operativo ni la
   configuración local de quien clone. Esto cierra un error que efectivamente nos ocurrió durante el
-  desarrollo (documentado en [`ERRORES.md`](ERRORES.md)) y protege especialmente al `deploy.sh`, que
-  se ejecuta directamente sobre Ubuntu en la instancia.
+  desarrollo (documentado en [`ERRORES.md`](ERRORES.md)) y protege sobre todo a
+  `db/init-scripts/00-databases.sh`: ese script viaja dentro de la imagen de `db` y lo ejecuta el
+  entrypoint de MariaDB en la instancia, donde un `\r` al final del shebang hace que el intérprete
+  no exista y el script se ignore en silencio.
 - **Reproducibilidad verificada**: se compararon los digests `sha256` de una misma imagen construida
   en dos equipos distintos y coincidieron, confirmando que el build no depende del entorno.
 
