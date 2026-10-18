@@ -215,9 +215,21 @@ minúsculas en los nombres de archivo, de modo que `apiTarjetas.dll` simplemente
 **Síntoma:** el navegador abría el panel correctamente, pero ninguna entidad mostraba datos. Por
 `curl` directo a las APIs sí se veían los datos de la base.
 
-**Diagnóstico:** el código de estado distingue las dos causas posibles. `curl -k -i` contra
-`/api/clientes` devolvía **502**, lo que descartaba un problema de conexión a la base (ese habría
-dado 500) y apuntaba a que NGINX no llegaba al contenedor.
+**Cómo lo encontramos:** desde el propio contenedor web consultamos la API de facturas usando
+su nombre real en la red Docker:
+
+```sh
+docker exec web-fintech-g14 wget -qO- http://api-facturas-g14:8080/facturas
+```
+
+El comando devolvía las facturas, pero el frontend no las mostraba. Eso confirmó que la API de
+facturas y su acceso a la DB funcionaban para esa consulta, y que el contenedor web podía llegar
+a ella usando `api-facturas-g14`. La prueba accedía directamente a la API, sin pasar por las
+reglas `location` de NGINX: el problema estaba en la configuración del proxy que usaba el frontend.
+
+Además, `curl -k -i` contra `/api/clientes` devolvía **502**, lo que apuntaba a un fallo entre
+NGINX y el upstream. El código 502 por sí solo no identifica la causa exacta; la comparación
+entre el acceso directo y la configuración permitió encontrar los nombres incorrectos.
 
 **Causa raíz:** los upstreams del `nginx.conf` venían con los nombres del enunciado:
 ```nginx
@@ -226,10 +238,17 @@ set $upstream api-clientes:8080;
 pero nuestros contenedores se llaman con el sufijo del grupo: `api-clientes-g14`. NGINX no podía
 resolver el nombre y devolvía 502 en cada pedido.
 
-**Solución:** alinear los cinco upstreams con los `container_name` del compose (commit `1cec70e`):
+**Solución aplicada:** alinear los cinco upstreams con los nombres de los servicios/contenedores
+del Compose, incluyendo el sufijo `-g14` (commit `1cec70e`):
 ```nginx
 set $upstream api-clientes-g14:8080;
+set $upstream api-facturas-g14:8080;
 ```
+
+Cada línea corresponde al bloque `location` de su API; el mismo ajuste se aplicó a pagos,
+transacciones y tarjetas. La captura tomada durante la corrección muestra los upstreams de
+clientes y pagos ya con el sufijo `-g14`; el `listen 8443 ssl` corresponde a esa configuración
+histórica, no necesariamente al puerto del despliegue actual.
 
 **Por qué NGINX arrancaba igual:** el `nginx.conf` usa `resolver 127.0.0.11` junto con
 `set $upstream`, lo que fuerza la resolución DNS **en cada pedido** en vez de al arrancar. Por eso
@@ -237,9 +256,11 @@ el contenedor levantaba normal y la interfaz cargaba, y solo fallaba al pedir `/
 `proxy_pass` directo sin variable, NGINX se habría negado a arrancar y el problema habría sido
 evidente desde el primer segundo.
 
-**Lección:** cualquier nombre que aparezca en el `nginx.conf` tiene que coincidir **exactamente**
-con el `container_name` (o el nombre del servicio) del `docker-compose.yml`. Es un acoplamiento
-entre dos archivos que nada valida automáticamente.
+**Cómo evitarlo a futuro:** comprobar que cada nombre de upstream se pueda resolver en la red
+compartida de Docker y coincida con el nombre del servicio, del contenedor o un alias configurado
+en Compose. Probar tanto la API directamente desde web como la ruta pública HTTPS `/api/...`:
+que funcione la primera no garantiza que el proxy esté bien configurado. Revisar los cinco
+upstreams cada vez que se renombren los servicios.
 
 ---
 
@@ -314,16 +335,156 @@ $ docker exec tr-ok wget -qO- http://localhost:8080/transacciones
 
 ## 8. Errores con Docker Hub y Docker Desktop
 
-**Quién:** Joaquín, 04/10
+**Quién / cuándo:** Joaquín Acosta, 04/10/2026 a las 19:57 (PowerShell en Windows).
 
-- **Push sin haber buildeado:** se intentó `docker push` de una imagen que no existía localmente.
-  Hay que buildear y taguear primero.
-- **Daemon caído:**
-  ```
-  failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine;
-  check if the path is correct and if the daemon is running
-  ```
-  Docker Desktop no estaba corriendo.
+**Síntoma:** el login en Docker Hub terminó correctamente, pero al intentar etiquetar la imagen
+de la DB para publicarla falló la conexión con Docker Desktop. La salida registrada fue:
+
+```text
+Waiting for authentication in the browser…
+Login Succeeded
+```
+
+```powershell
+docker tag db-fintech-g14:1.0.0 joaquinacosta/db-fintech-g14:1.0.0
+```
+
+```text
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+```
+
+Además, se anotó que todavía no se había hecho el build de la imagen antes de intentar
+publicarla. No se conservó una salida separada de Docker para esa falta de imagen local.
+
+**Causa raíz:** había dos requisitos independientes sin resolver:
+
+- El motor Linux de Docker Desktop no estaba disponible para la CLI. El pipe que aparece
+  en el error es la vía local de comunicación con ese motor; sin ella, `docker tag` no
+  puede consultar ni etiquetar las imágenes. El mensaje por sí solo no distingue entre
+  Docker Desktop cerrado, motor aún iniciándose u otro problema de disponibilidad.
+- Faltaba construir la imagen local. `docker tag` solo asigna otra referencia a una imagen
+  existente; no ejecuta el Dockerfile. Tampoco `docker push` construye una imagen.
+
+`Login Succeeded` solo confirma la autenticación en Docker Hub: no demuestra que el motor
+local esté disponible ni que la imagen exista. El error textual registrado corresponde
+al acceso al motor, no a la ausencia de un build.
+
+**Solución aplicada:** se identificó la necesidad de tener Docker Desktop funcionando y
+construir la imagen antes de publicarla. No quedó registrada la secuencia final ejecutada
+ni su verificación; el procedimiento para resolver ambos requisitos es:
+
+```powershell
+docker info
+docker build -t joaquinacosta/db-fintech-g14:1.0.0 db
+docker image inspect joaquinacosta/db-fintech-g14:1.0.0 --format '{{.Id}}'
+docker push joaquinacosta/db-fintech-g14:1.0.0
+```
+
+Primero hay que iniciar Docker Desktop en modo contenedores Linux y esperar a que
+`docker info` responda correctamente. Después, continuar solo si cada comando termina
+sin errores. Construir directamente con el nombre completo evita necesitar un `docker tag`
+adicional. El tag `1.0.0` de este ejemplo corresponde al incidente original.
+
+**Cómo evitarlo a futuro:** comprobar el motor con `docker info` antes de trabajar y seguir
+el orden build → verificación de imagen local → push. No confundir el inicio de sesión
+en Docker Hub con el arranque de Docker Desktop ni con la construcción de la imagen.
+
+---
+
+## 9. Conflicto de nombre al levantar la DB con Docker Compose
+
+**Quién / cuándo:** Joaquín, en PowerShell sobre Windows. Fecha no registrada.
+
+**Síntoma:** al ejecutar `docker compose up -d`, Docker creó recursos del proyecto,
+pero no pudo crear el contenedor de la base de datos. El mensaje fue:
+
+```text
+Error response from daemon: Conflict. The container name "/db-fintech-g14" is already in use by container "762717e252e7a29322547ce000f9ef11c1515023df36c1f5106ce5f5e39838b6". You have to remove (or rename) that container to be able to reuse that name.
+```
+
+**Causa raíz:** el Compose declara `container_name: db-fintech-g14`, pero ese nombre
+ya estaba asignado a otro contenedor en el mismo daemon de Docker. Los nombres de
+contenedor son únicos, incluso si el contenedor anterior está detenido. Compose no
+adopta automáticamente un contenedor ajeno a la identidad del servicio/proyecto
+que está levantando. El mensaje confirma la colisión, pero no permite determinar
+si el contenedor anterior se creó manualmente o desde otro proyecto Compose.
+
+**Solución aplicada:** pendiente de confirmar con quien reportó el error; no se
+registró qué comando se utilizó finalmente. El procedimiento propuesto es identificar
+el contenedor anterior y sus montajes antes de decidir si corresponde conservarlo,
+renombrarlo o eliminarlo:
+
+```powershell
+docker ps -a --filter "name=^/db-fintech-g14$"
+docker inspect --format '{{json .Mounts}}' db-fintech-g14
+docker inspect --format '{{json .Config.Labels}}' db-fintech-g14
+```
+
+Si es un contenedor anterior que se quiere reemplazar, una alternativa que conserva
+el contenedor y sus montajes consiste en detenerlo y renombrarlo antes de reintentar:
+
+```powershell
+docker stop db-fintech-g14
+docker rename db-fintech-g14 db-fintech-g14-anterior
+docker compose up -d
+docker compose ps
+```
+
+El nombre de respaldo debe estar libre. Renombrar el contenedor no cambia ni migra
+sus datos: antes de reemplazarlo hay que comprobar qué volumen usaba y cuál montará
+el nuevo servicio. No usar `docker compose down -v` para resolver este conflicto,
+porque elimina los volúmenes administrados por ese proyecto y puede borrar la DB.
+
+**Cómo evitarlo a futuro:** administrar el stack con el mismo proyecto Compose y
+evitar crear contenedores manuales con los mismos nombres. Para actualizar un stack
+ya administrado por Compose, usar `docker compose up -d` o `--force-recreate` en ese
+proyecto. Si se necesitan varias copias simultáneas, evitar `container_name` fijos
+compartidos: cambiar solo el nombre del proyecto no elimina esa colisión.
+
+---
+
+## 10. Las APIs usaban el puerto publicado del host para conectarse a MariaDB
+
+**Quién / cuándo:** Joaquín Acosta, 05/10/2026 a las 14:11 (Windows y contenedores Docker).
+
+**Síntoma:** las APIs tenían configurado `DB_PORT=33306` para conectarse a la base de datos.
+No se conservó un mensaje textual del error de conexión. La anotación original fue:
+
+> En las variables de entorno de los contenedores de las api, al DB_PORT le asignabamos el
+> valor del 33306, esto es incorrecto, ya que las api estan en la misma network que la base
+> de datos, ellas internamente se comunican con 3306. El 33306 es por si me quiero comunicar
+> desde windows
+
+**Causa raíz:** se confundió el puerto publicado en Windows con el puerto donde MariaDB
+escucha dentro del contenedor. En un mapeo `33306:3306`, el primer número es el puerto del
+host y el segundo es el puerto del contenedor. Las APIs, al conectarse directamente a
+`db-fintech-g14` en la red compartida de Docker, deben usar `3306`; publicar un puerto no
+cambia el puerto en el que escucha MariaDB.
+
+**Solución aplicada:** corregir la configuración de conexión de las APIs para usar el nombre
+de la DB y su puerto interno:
+
+```env
+DB_HOST=db-fintech-g14
+DB_PORT=3306
+```
+
+Los contenedores deben recrearse para tomar los cambios de sus archivos `env_file`; un
+simple reinicio no recarga esas variables.
+
+| Origen de la conexión | Destino | Puerto |
+| --- | --- | --- |
+| API en la misma red Docker | `db-fintech-g14` | `3306` |
+| Cliente en Windows, si existe el mapeo `33306:3306` | `localhost` | `33306` |
+
+El acceso desde Windows describe la configuración local de ese momento. No implica que
+deba publicarse MariaDB en el despliegue final: para el TP solo web publica el puerto HTTPS,
+y las APIs acceden a MariaDB por la red interna.
+
+**Cómo evitarlo a futuro:** distinguir siempre `PUERTO_HOST:PUERTO_CONTENEDOR`. Para la
+comunicación entre servicios de la misma red, usar el nombre del servicio/contenedor y el
+puerto interno. Reservar el puerto publicado para conexiones desde fuera de esa red y no
+publicar la DB cuando solo necesitan acceder a ella las APIs.
 
 ---
 
@@ -361,7 +522,7 @@ funciona.
 
 ## Patrón que atraviesa casi todos estos errores
 
-De los ocho, **seis fallaron en silencio**: el build pasaba, el contenedor levantaba y los logs se
+De las primeras ocho entradas, **seis fallaron en silencio**: el build pasaba, el contenedor levantaba y los logs se
 veían limpios, pero el comportamiento era incorrecto (el CRLF sourceado, el `.dockerignore`
 ignorado, el `listen` sin `ssl`, el `ENTRYPOINT` con la capitalización mal, el 502 por nombres de
 upstream, y el `USER app` inexistente).
