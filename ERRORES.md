@@ -107,11 +107,14 @@ relativas al servicio:
 + COPY init-scripts/ /docker-entrypoint-initdb.d/
 ```
 
-y los builds pasaron a usar la carpeta del servicio como contexto. Así quedó en el `deploy.sh`:
+y los builds pasaron a usar la carpeta del servicio como contexto. Así quedó en el `deploy.py`:
 
-```bash
-docker build --platform linux/amd64 -t "$image" -f "${directories[$index]}/Dockerfile" "${directories[$index]}"
+```python
+run(["docker", "build", "--platform", "linux/amd64", "-t", image,
+     "-f", f"{directory}/Dockerfile", directory])
 ```
+
+El último argumento es el contexto: `directory`, la carpeta del servicio, no la raíz.
 
 **Verificación:** se comprobó que la imagen publicada ya no contuviera ningún `.env`:
 
@@ -507,6 +510,36 @@ publicar la DB cuando solo necesitan acceder a ella las APIs.
 
 Documentarlas tiene el mismo valor que documentar los errores: evitan que alguien del equipo
 pierda una hora persiguiendo algo que no está roto.
+
+### Warning de io_uring en los logs de MariaDB
+
+```
+[Warning] mariadbd: io_uring_queue_init() failed with EPERM: sysctl kernel.io_uring_disabled
+has the value 2 ... create_uring failed: falling back to libaio
+```
+
+MariaDB no puede usar `io_uring` por una restricción del kernel (habitual en WSL y Docker Desktop)
+y **usa `libaio` en su lugar**. Funciona perfectamente. No investigar.
+
+### "Shutdown complete" en medio de un arranque exitoso
+
+La imagen de MariaDB arranca en **dos fases** a propósito:
+
+1. Levanta un **servidor temporal** que solo escucha por socket Unix (`port: 0`), para correr los
+   init-scripts sin que nadie pueda conectarse a una base a medio construir.
+2. Ejecuta los scripts (crea las 5 bases y las tablas).
+3. **Apaga** el servidor temporal de forma limpia → de ahí el `Normal shutdown` / `Shutdown complete`.
+4. Arranca el **servidor real** como proceso `1`, ahora sí en red:
+   `Server socket created on IP: '0.0.0.0', port: '3306'`.
+
+La línea que confirma que está vivo es la última: `ready for connections` con `port: 3306`.
+
+### 502 en `/api/...` cuando solo está levantado `web`
+
+Es el comportamiento esperado: significa que NGINX **sí** está proxeando y no encuentra el
+upstream porque las APIs no están corriendo. Si el proxy no estuviera configurado, el error sería
+**404** (NGINX buscaría un archivo llamado `/api/clientes`). El 502 confirma que el reverse proxy
+funciona.
 
 ---
 
