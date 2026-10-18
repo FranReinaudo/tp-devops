@@ -17,12 +17,10 @@ FROM alpine:3.20
 
 WORKDIR /app
 
-
-RUN apk add --no-cache ca-certificates
-
-
-RUN addgroup -g 10001 app && \
-    adduser -D -u 10001 -G app -s /sbin/nologin app
+# ca-certificates instala los certificados para conexiones HTTPS. Esta API llama a https://ipapi.co
+RUN apk add --no-cache ca-certificates && \
+    addgroup -S -g 10001 app && \
+    adduser -S -D -H -u 10001 -G app app
 
 COPY --from=build /app/api-transacciones .
 
