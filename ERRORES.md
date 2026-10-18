@@ -1,7 +1,7 @@
 # ERRORES.md
 
 **Trabajo Práctico 2026 — Parte 1: Dockerización y despliegue en AWS EC2**
-Grupo 14 — *FinTech Nova*
+Grupo 14 — _FinTech Nova_
 
 Glosario de los errores que se nos presentaron durante el desarrollo y cómo los resolvimos.
 Cada entrada registra el síntoma textual, la causa raíz y la solución aplicada.
@@ -16,9 +16,11 @@ Cada entrada registra el síntoma textual, la causa raíz y la solución aplicad
 **Quién / cuándo:** Joaquín, 04/10 (Windows + WSL)
 
 **Síntoma:**
+
 ```
 /docker-entrypoint-initdb.d/00-databases.sh: /bin/bash^M: bad interpreter: No such file or directory
 ```
+
 Efecto visible: de las 5 bases, **solo se creaba `db_clientes`**.
 
 **Cómo lo encontramos:** leyendo `docker logs`. El build pasaba sin errores, así que desde afuera
@@ -33,9 +35,11 @@ partir de `MYSQL_DATABASE`. Las otras 4 dependían del script, que moría antes 
 
 **Solución:** convertir el archivo a LF y rebuildear. Y, para que no vuelva a pasar, se agregó un
 `.gitattributes` en la raíz:
+
 ```
 *.sh text eol=lf
 ```
+
 Eso fuerza LF en el working tree de **cualquiera** que clone, sin importar su sistema operativo ni
 su configuración local de `core.autocrlf`. Sin ese archivo, el arreglo vivía solo en la máquina de
 quien lo hizo: un clone nuevo en Windows habría traído el archivo en CRLF otra vez.
@@ -44,18 +48,20 @@ quien lo hizo: un clone nuevo en Windows habría traído el archivo en CRLF otra
 
 Comparando los logs de dos integrantes con el mismo repo y el mismo Dockerfile:
 
-| | Log | Por qué |
-|---|---|---|
-| Joaquín (Windows) | `running 00-databases.sh` | NTFS fabrica permisos `0777` al montar → el archivo quedó ejecutable |
-| Consti (Linux) | `sourcing 00-databases.sh` | git lo tiene como `100644` → no ejecutable |
+|                   | Log                        | Por qué                                                              |
+| ----------------- | -------------------------- | -------------------------------------------------------------------- |
+| Joaquín (Windows) | `running 00-databases.sh`  | NTFS fabrica permisos `0777` al montar → el archivo quedó ejecutable |
+| Consti (Linux)    | `sourcing 00-databases.sh` | git lo tiene como `100644` → no ejecutable                           |
 
 El entrypoint de MariaDB decide según el bit de ejecución:
+
 ```bash
 if [ -x "$f" ]; then "$f"    # ejecutable     → lo CORRE, usa el shebang
 else . "$f"                   # no ejecutable  → lo SOURCEA, ignora el shebang
 ```
 
 Probado con scripts de prueba:
+
 - Ejecutable + CRLF → `/bin/bash^M: bad interpreter` — **falla fuerte y claro**
 - Sourceado + CRLF → `set: -: invalid option` **pero el script sigue corriendo**: `set -e` deja de
   funcionar en silencio y el script pierde su red de seguridad
@@ -72,7 +78,7 @@ Probado con scripts de prueba:
 **Síntoma:** los `.dockerignore` de cada servicio listaban `.env`, pero el archivo terminaba igual
 dentro de la imagen. Ninguna advertencia, ningún error: el build pasaba limpio.
 
-**Causa raíz:** **Docker busca el `.dockerignore` en la raíz del *contexto de build*, no al lado del
+**Causa raíz:** **Docker busca el `.dockerignore` en la raíz del _contexto de build_, no al lado del
 `Dockerfile`.** Los builds se hacían desde la raíz del repositorio:
 
 ```sh
@@ -88,7 +94,7 @@ los `api-clientes/.dockerignore`, `db/.dockerignore`, etc. quedaban **ignorados 
 
 1. Un único `.dockerignore` en la raíz del repositorio, manteniendo el contexto en la raíz.
 2. Cambiar el contexto a la carpeta de cada servicio, para que su `.dockerignore` quede en la raíz
-   de *su* contexto.
+   de _su_ contexto.
 
 **Solución elegida: la opción 2** (commit `febd012`). Se reescribieron los `COPY` con rutas
 relativas al servicio:
@@ -127,9 +133,11 @@ la ubicación de los archivos que ninguna herramienta valida.
 había generado localmente.
 
 **Síntoma:** `docker build api-pagos` fallaba en
+
 ```dockerfile
 COPY package.json package-lock.json .
 ```
+
 ```
 failed to compute cache key: "/package-lock.json": not found
 ```
@@ -155,24 +163,29 @@ Es lo que garantiza que el build de cada integrante y el de la EC2 instalen exac
 `curl http://localhost:8443/` devolvía **200 OK**. Parecía funcionar.
 
 Solo se vio al probar las dos formas:
+
 ```
 curl  http://localhost:8443/  → 200    ← responde en texto plano
 curl -k https://localhost:8443/ → 000  ← TLS no funciona
 ```
 
 Y los logs de NGINX dejaron la prueba:
+
 ```
 "GET / HTTP/1.1" 200
 "\x16\x03\x01\x06\x1C\x01\x00\x06\x18\x03\x03..." 400
 ```
+
 Ese `\x16\x03\x01` es el handshake de TLS (`0x16` = record de handshake, `0x03 0x01` = versión).
 NGINX recibió los bytes binarios del ClientHello, intentó parsearlos como texto HTTP y devolvió 400.
 
 **Causa raíz:** faltaba el parámetro `ssl` en la directiva listen:
+
 ```nginx
 listen       443;        ← mal: escucha, pero habla HTTP plano
 listen       443 ssl;    ← bien
 ```
+
 Las directivas `ssl_certificate` y `ssl_certificate_key` estaban correctas pero **quedaban
 ignoradas**: sin `ssl` en el `listen` no hay nada que las use. NGINX no emite ninguna advertencia.
 
@@ -181,6 +194,7 @@ ignoradas**: sin `ssl` en el `listen` no hay nada que las use. NGINX no emite ni
 **Cómo evitarlo:** probar siempre **las dos** formas. Que algo responda 200 no significa que
 responda como uno espera. Un `curl http://` que funciona cuando debería fallar es tan informativo
 como un `curl https://` que falla. Con el arreglo, los códigos se invierten:
+
 ```
 HTTP  → 400   (NGINX rechaza texto plano en un puerto SSL)
 HTTPS → 200
@@ -194,9 +208,11 @@ HTTPS → 200
 inmediato. En un `docker compose up -d` se ve como un contenedor reiniciándose en loop.
 
 **Causa:** el `ENTRYPOINT` decía
+
 ```dockerfile
 ENTRYPOINT ["dotnet", "apiTarjetas.dll"]
 ```
+
 pero `ApiTarjetas.csproj` no define `<AssemblyName>`, así que `dotnet publish` genera el assembly
 con el nombre del proyecto: **`ApiTarjetas.dll`**, con A mayúscula. Linux distingue mayúsculas y
 minúsculas en los nombres de archivo, de modo que `apiTarjetas.dll` simplemente no existe.
@@ -232,14 +248,17 @@ NGINX y el upstream. El código 502 por sí solo no identifica la causa exacta; 
 entre el acceso directo y la configuración permitió encontrar los nombres incorrectos.
 
 **Causa raíz:** los upstreams del `nginx.conf` venían con los nombres del enunciado:
+
 ```nginx
 set $upstream api-clientes:8080;
 ```
+
 pero nuestros contenedores se llaman con el sufijo del grupo: `api-clientes-g14`. NGINX no podía
 resolver el nombre y devolvía 502 en cada pedido.
 
 **Solución aplicada:** alinear los cinco upstreams con los nombres de los servicios/contenedores
 del Compose, incluyendo el sufijo `-g14` (commit `1cec70e`):
+
 ```nginx
 set $upstream api-clientes-g14:8080;
 set $upstream api-facturas-g14:8080;
@@ -273,6 +292,7 @@ usuarios no-root.
 
 **Síntoma:** el `docker build` termina en `FINISHED` sin una sola advertencia, pero el contenedor
 no llega a ejecutarse:
+
 ```
 docker: Error response from daemon: unable to find user app: no matching entries in passwd file
 ```
@@ -281,6 +301,7 @@ docker: Error response from daemon: unable to find user app: no matching entries
 imagen base `alpine:3.20` no lo incluye.
 
 El contraste con `api-tarjetas` explica por qué el mismo `USER app` funciona allí:
+
 ```sh
 $ docker run --rm --user root --entrypoint sh transacciones-test -c "getent passwd app"
 NO EXISTE                                    # alpine:3.20
@@ -306,12 +327,14 @@ de la etapa de compilación. El build pasó sin errores pero el problema seguía
 etapa se descarta entera.
 
 La salida del build lo indicaba:
+
 ```
 => [build 7/7]   RUN addgroup -g 10001 app && adduser ...     ← cayó en la etapa "build"
 => CACHED [stage-1 4/4] COPY --from=build ...                 ← stage-1 sin cambios, 4 pasos
 ```
 
 Tras moverlo debajo del `FROM alpine:3.20`:
+
 ```
 => [stage-1 4/5] RUN addgroup -g 10001 app && adduser ...     ← ahora sí, y stage-1 pasó a 5 pasos
 ```
@@ -322,6 +345,7 @@ explícitamente con `COPY --from=`. El prefijo `[etapa n/total]` de la salida de
 herramienta para diagnosticarlo.
 
 **Verificación final:**
+
 ```sh
 $ docker exec tr-ok ps -o user,pid,comm
 USER     PID   COMMAND
@@ -409,31 +433,22 @@ adopta automáticamente un contenedor ajeno a la identidad del servicio/proyecto
 que está levantando. El mensaje confirma la colisión, pero no permite determinar
 si el contenedor anterior se creó manualmente o desde otro proyecto Compose.
 
-**Solución aplicada:** pendiente de confirmar con quien reportó el error; no se
-registró qué comando se utilizó finalmente. El procedimiento propuesto es identificar
-el contenedor anterior y sus montajes antes de decidir si corresponde conservarlo,
-renombrarlo o eliminarlo:
-
-```powershell
-docker ps -a --filter "name=^/db-fintech-g14$"
-docker inspect --format '{{json .Mounts}}' db-fintech-g14
-docker inspect --format '{{json .Config.Labels}}' db-fintech-g14
-```
-
-Si es un contenedor anterior que se quiere reemplazar, una alternativa que conserva
-el contenedor y sus montajes consiste en detenerlo y renombrarlo antes de reintentar:
+**Solución aplicada:** detuvimos el contenedor anterior, lo eliminamos para liberar
+el nombre `db-fintech-g14` y volvimos a levantar el stack con Docker Compose.
+La secuencia equivalente por consola es:
 
 ```powershell
 docker stop db-fintech-g14
-docker rename db-fintech-g14 db-fintech-g14-anterior
+docker rm db-fintech-g14
 docker compose up -d
-docker compose ps
 ```
 
-El nombre de respaldo debe estar libre. Renombrar el contenedor no cambia ni migra
-sus datos: antes de reemplazarlo hay que comprobar qué volumen usaba y cuál montará
-el nuevo servicio. No usar `docker compose down -v` para resolver este conflicto,
-porque elimina los volúmenes administrados por ese proyecto y puede borrar la DB.
+Detenerlo por sí solo no alcanzaba: el contenedor detenido seguía reservando el
+nombre. Al eliminarlo, Compose pudo crear el nuevo contenedor sin la colisión.
+`docker rm` sin `-v` no elimina los volúmenes asociados, aunque los datos que estuvieran
+solo en la capa escribible del contenedor sí se pierden. Para reutilizar los datos de
+MariaDB, el nuevo contenedor debe montar el mismo volumen. No es necesario usar
+`docker compose down -v` para resolver este conflicto.
 
 **Cómo evitarlo a futuro:** administrar el stack con el mismo proyecto Compose y
 evitar crear contenedores manuales con los mismos nombres. Para actualizar un stack
@@ -472,10 +487,10 @@ DB_PORT=3306
 Los contenedores deben recrearse para tomar los cambios de sus archivos `env_file`; un
 simple reinicio no recarga esas variables.
 
-| Origen de la conexión | Destino | Puerto |
-| --- | --- | --- |
-| API en la misma red Docker | `db-fintech-g14` | `3306` |
-| Cliente en Windows, si existe el mapeo `33306:3306` | `localhost` | `33306` |
+| Origen de la conexión                               | Destino          | Puerto  |
+| --------------------------------------------------- | ---------------- | ------- |
+| API en la misma red Docker                          | `db-fintech-g14` | `3306`  |
+| Cliente en Windows, si existe el mapeo `33306:3306` | `localhost`      | `33306` |
 
 El acceso desde Windows describe la configuración local de ese momento. No implica que
 deba publicarse MariaDB en el despliegue final: para el TP solo web publica el puerto HTTPS,
@@ -493,31 +508,6 @@ publicar la DB cuando solo necesitan acceder a ella las APIs.
 Documentarlas tiene el mismo valor que documentar los errores: evitan que alguien del equipo
 pierda una hora persiguiendo algo que no está roto.
 
-### Warning de io_uring en los logs de MariaDB
-```
-[Warning] mariadbd: io_uring_queue_init() failed with EPERM: sysctl kernel.io_uring_disabled
-has the value 2 ... create_uring failed: falling back to libaio
-```
-MariaDB no puede usar `io_uring` por una restricción del kernel (habitual en WSL y Docker Desktop)
-y **usa `libaio` en su lugar**. Funciona perfectamente. No investigar.
-
-### "Shutdown complete" en medio de un arranque exitoso
-La imagen de MariaDB arranca en **dos fases** a propósito:
-1. Levanta un **servidor temporal** que solo escucha por socket Unix (`port: 0`), para correr los
-   init-scripts sin que nadie pueda conectarse a una base a medio construir.
-2. Ejecuta los scripts (crea las 5 bases y las tablas).
-3. **Apaga** el servidor temporal de forma limpia → de ahí el `Normal shutdown` / `Shutdown complete`.
-4. Arranca el **servidor real** como proceso `1`, ahora sí en red:
-   `Server socket created on IP: '0.0.0.0', port: '3306'`.
-
-La línea que confirma que está vivo es la última: `ready for connections` con `port: 3306`.
-
-### 502 en `/api/...` cuando solo está levantado `web`
-Es el comportamiento esperado: significa que NGINX **sí** está proxeando y no encuentra el
-upstream porque las APIs no están corriendo. Si el proxy no estuviera configurado, el error sería
-**404** (NGINX buscaría un archivo llamado `/api/clientes`). El 502 confirma que el reverse proxy
-funciona.
-
 ---
 
 ## Patrón que atraviesa casi todos estos errores
@@ -533,7 +523,7 @@ el `USER` apuntando a un usuario que no existe y el `listen` sin `ssl` terminan 
 construida sin una sola advertencia.
 
 La conclusión práctica: **un build exitoso no prueba nada**. Lo único que prueba que algo funciona
-es ejercitarlo y verificar la respuesta esperada — y probar también el caso que *debería* fallar.
+es ejercitarlo y verificar la respuesta esperada — y probar también el caso que _debería_ fallar.
 
 ---
 
@@ -548,7 +538,7 @@ quejas:
 
 1. **Quién / cuándo** — y en qué sistema operativo, si es relevante
 2. **Síntoma** — el mensaje de error **textual**, copiado tal cual, no parafraseado
-3. **Causa raíz** — no "estaba mal el archivo", sino *por qué* estaba mal
+3. **Causa raíz** — no "estaba mal el archivo", sino _por qué_ estaba mal
 4. **Solución aplicada** — con el commit si corresponde
 5. **Cómo evitarlo a futuro**
 
