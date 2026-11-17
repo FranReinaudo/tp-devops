@@ -2,12 +2,12 @@
 
 **Grupo 14** — Desarrollo y Operaciones (DevOps), UTN FRC
 
-| Integrante | Legajo |
-| --- | --- |
-| Acosta, Joaquín Ezequiel | 86591 |
-| Bottero, Constantino | 400892 |
-| Mina, Tomás | 87680 |
-| Reinaudo, Francisco | 400281 |
+| Integrante               | Legajo |
+| ------------------------ | ------ |
+| Acosta, Joaquín Ezequiel | 86591  |
+| Bottero, Constantino     | 400892 |
+| Mina, Tomás              | 87680  |
+| Reinaudo, Francisco      | 400281 |
 
 Los cuatro apellidos y legajos están en la portada del frontend desplegado
 ([`web/index.html`](web/index.html)), visibles al entrar por HTTPS sin necesidad de autenticarse.
@@ -98,26 +98,39 @@ aunque esas cajas no respondan.
 El multistage no es un fin en sí mismo: sirve cuando hay un **artefacto compilado separable** del
 toolchain que lo produjo. Lo aplicamos en cuatro servicios y lo descartamos en dos, a conciencia:
 
-| Servicio | Etapas | Por qué |
-| --- | --- | --- |
-| `api-facturas` | `maven:3.9.9-eclipse-temurin-21` → `eclipse-temurin:21-jre-jammy` | El `.jar` es autocontenido; Maven y el JDK no hacen falta en runtime |
-| `api-transacciones` | `golang:1.22-alpine` → `alpine:3.20` | Binario estático (`CGO_ENABLED=0`): la imagen final solo necesita `ca-certificates` |
-| `api-tarjetas` | `sdk:8.0` → `aspnet:8.0` | `dotnet publish` produce los ensamblados; el SDK es solo de build |
-| `web` | `node:20-alpine` → `nginx:alpine` | Vite genera `dist/` estático; Node no se usa para servirlo |
-| `api-clientes` | **una sola** | Python interpretado: las dependencias de `requirements.txt` tienen que estar en runtime. Una segunda etapa copiaría lo mismo |
-| `api-pagos` | **una sola** | Igual caso: `node_modules` es lo que se ejecuta, no un artefacto intermedio |
+### 3.1.1 Construcción multietapa de las cinco APIs y la web (Actualizacion segun correcciones)
 
-El impacto se mide en las imágenes reales:
+En el TP1 cuatro servicios usaban builds multietapa. En la Parte 2 extendimos el diseño a clientes y pagos para separar la instalación de dependencias de la ejecución. MariaDB conserva el Dockerfile de la cátedra.
 
-| Imagen | Tamaño |
-| --- | --- |
+| Servicio            | Etapas                                                            | Por qué                                                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api-facturas`      | `maven:3.9.9-eclipse-temurin-21` → `eclipse-temurin:21-jre-jammy` | El `.jar` es autocontenido; Maven y el JDK no hacen falta en runtime                                                                                       |
+| `api-transacciones` | `golang:1.22-alpine` → `alpine:3.20`                              | Binario estático (`CGO_ENABLED=0`): la imagen final solo necesita `ca-certificates`                                                                        |
+| `api-tarjetas`      | `sdk:8.0` → `aspnet:8.0`                                          | `dotnet publish` produce los ensamblados; el SDK es solo de build                                                                                          |
+| `web`               | `node:20-alpine` → `nginx:alpine`                                 | Vite genera `dist/` estático; Node no se usa para servirlo                                                                                                 |
+| `api-clientes`      | Python 3.12 slim → Python 3.12 slim                               | Se instala en `/opt/venv` con el pip de la primera etapa. La segunda recibe ese entorno sin una copia adicional de pip y los tres módulos de la API.       |
+| `api-pagos`         | Node 24 Bookworm slim → misma base                                | La primera etapa ejecuta `npm ci --omit=dev`. La segunda recibe `node_modules`, `package.json` y `src/`. La caché de npm queda en la etapa de instalación. |
+
+**Medición de la Parte 2 (17 de noviembre de 2026).** Reconstruimos los Dockerfiles de una etapa del commit `5d39bea` y los multietapa con el mismo contexto de cada API, base y plataforma `linux/amd64`. Tomamos el campo `.Size` de `docker image inspect` en el mismo motor local; la diferencia en MB usa 1 MB = 1.000.000 de bytes.
+
+| API      | Una etapa (bytes) | Multietapa (bytes) | Reducción (MB) | Reducción (%) |
+| -------- | ----------------: | -----------------: | -------------: | ------------: |
+| Pagos    |        85.279.738 |         82.779.301 |           2,50 |        2,93 % |
+| Clientes |        48.449.674 |         45.071.319 |           3,38 |        6,97 % |
+
+**Prueba funcional.** En una red temporal de Docker, las imágenes finales consultaron una MariaDB inicializada con los datos del TP1. `GET /clientes` devolvió HTTP 200 y tres clientes. `GET /pagos` devolvió HTTP 200 y dos pagos. La prueba comprobó el contenido JSON de ambas respuestas. El job `validar_multietapa` de GitLab comprueba que la etapa final de cada Dockerfile de aplicación copie un artefacto de una etapa anterior.
+
+**Referencia histórica del TP1.** La comparación anterior usa reconstrucciones emparejadas. Los siguientes valores pertenecen al registro original de las siete imágenes.
+
+| Imagen                  | Tamaño    |
+| ----------------------- | --------- |
 | `api-transacciones-g14` | **29 MB** |
-| `web-fintech-g14` | 105 MB |
-| `api-clientes-g14` | 197 MB |
-| `api-tarjetas-g14` | 323 MB |
-| `api-pagos-g14` | 346 MB |
-| `api-facturas-g14` | 497 MB |
-| `db-fintech-g14` | 702 MB |
+| `web-fintech-g14`       | 105 MB    |
+| `api-clientes-g14`      | 197 MB    |
+| `api-tarjetas-g14`      | 323 MB    |
+| `api-pagos-g14`         | 346 MB    |
+| `api-facturas-g14`      | 497 MB    |
+| `db-fintech-g14`        | 702 MB    |
 
 Go sobre Alpine da 29 MB; la imagen de la JVM, 497 MB, y eso **ya es con multistage** — sin él
 cargaría además Maven y el JDK completo. `db` es la más grande y no hay nada que recortar: es
@@ -132,7 +145,7 @@ fue fuente de un error que documentamos en [`ERRORES.md`](ERRORES.md):
 - **Alpine/BusyBox** (`api-transacciones`): `addgroup -S` + `adduser -S`. BusyBox no trae
   `useradd`, así que los comandos de Debian fallan.
 - **Usuario ya provisto por la base** (`api-pagos` → `node`, `api-tarjetas` → `app`): alcanza con
-  `USER`. Asumir esto cuando la base *no* lo trae es exactamente lo que nos rompió
+  `USER`. Asumir esto cuando la base _no_ lo trae es exactamente lo que nos rompió
   `api-transacciones`.
 - **`db`**: la imagen oficial de MariaDB arranca como `root` y su propio entrypoint baja a
   `mysql` antes de ejecutar el servidor. Un `USER` nuestro rompería la inicialización.
@@ -285,27 +298,27 @@ certificado sin SAN— están en [`SEGURIDAD.md`](SEGURIDAD.md) §7, con su aná
 
 Las siete son públicas:
 
-| Servicio | Imagen |
-| --- | --- |
-| `db` | [joaquinacosta/db-fintech-g14](https://hub.docker.com/r/joaquinacosta/db-fintech-g14) |
-| `web` | [joaquinacosta/web-fintech-g14](https://hub.docker.com/r/joaquinacosta/web-fintech-g14) |
-| `api-facturas` | [joaquinacosta/api-facturas-g14](https://hub.docker.com/r/joaquinacosta/api-facturas-g14) |
+| Servicio            | Imagen                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| `db`                | [joaquinacosta/db-fintech-g14](https://hub.docker.com/r/joaquinacosta/db-fintech-g14)               |
+| `web`               | [joaquinacosta/web-fintech-g14](https://hub.docker.com/r/joaquinacosta/web-fintech-g14)             |
+| `api-facturas`      | [joaquinacosta/api-facturas-g14](https://hub.docker.com/r/joaquinacosta/api-facturas-g14)           |
 | `api-transacciones` | [joaquinacosta/api-transacciones-g14](https://hub.docker.com/r/joaquinacosta/api-transacciones-g14) |
-| `api-clientes` | [tminad/api-clientes-g14](https://hub.docker.com/r/tminad/api-clientes-g14) |
-| `api-pagos` | [tminad/api-pagos-g14](https://hub.docker.com/r/tminad/api-pagos-g14) |
-| `api-tarjetas` | [tminad/api-tarjetas-g14](https://hub.docker.com/r/tminad/api-tarjetas-g14) |
+| `api-clientes`      | [tminad/api-clientes-g14](https://hub.docker.com/r/tminad/api-clientes-g14)                         |
+| `api-pagos`         | [tminad/api-pagos-g14](https://hub.docker.com/r/tminad/api-pagos-g14)                               |
+| `api-tarjetas`      | [tminad/api-tarjetas-g14](https://hub.docker.com/r/tminad/api-tarjetas-g14)                         |
 
 ---
 
 ## 8. Documentación del grupo
 
-| Archivo | Contenido |
-| --- | --- |
-| [`SEGURIDAD.md`](SEGURIDAD.md) | Gestión de secretos, decisión sobre el certificado TLS, arquitectura de exposición, usuarios no-root, resultados de Trivy y Checkov con las CVE analizadas una por una |
-| [`ERRORES.md`](ERRORES.md) | Los ocho errores conceptuales que enfrentamos y cómo los resolvimos, más un apéndice de falsas alarmas |
-| [`AWS_EC2.md`](AWS_EC2.md) | Instancia, AMI, VPC, subred, Security Group y preparación de la EC2, con las capturas de la consola |
-| [`DEPLOY_PY.md`](DEPLOY_PY.md) | Uso de `create_ec2.py` y `deploy.py` paso a paso: credenciales del Learner Lab, creación de la instancia y despliegue |
-| [`resultados-seguridad/`](resultados-seguridad) | Salida cruda de Trivy y Checkov, con los digests `sha256` de las imágenes analizadas |
+| Archivo                                         | Contenido                                                                                                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`SEGURIDAD.md`](SEGURIDAD.md)                  | Gestión de secretos, decisión sobre el certificado TLS, arquitectura de exposición, usuarios no-root, resultados de Trivy y Checkov con las CVE analizadas una por una |
+| [`ERRORES.md`](ERRORES.md)                      | Los ocho errores conceptuales que enfrentamos y cómo los resolvimos, más un apéndice de falsas alarmas                                                                 |
+| [`AWS_EC2.md`](AWS_EC2.md)                      | Instancia, AMI, VPC, subred, Security Group y preparación de la EC2, con las capturas de la consola                                                                    |
+| [`DEPLOY_PY.md`](DEPLOY_PY.md)                  | Uso de `create_ec2.py` y `deploy.py` paso a paso: credenciales del Learner Lab, creación de la instancia y despliegue                                                  |
+| [`resultados-seguridad/`](resultados-seguridad) | Salida cruda de Trivy y Checkov, con los digests `sha256` de las imágenes analizadas                                                                                   |
 
 ---
 

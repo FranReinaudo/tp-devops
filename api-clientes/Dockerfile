@@ -4,8 +4,8 @@ WORKDIR /imagen
 
 COPY requirements.txt ./
 
-RUN python -m venv /opt/venv && \
-    /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+RUN python -m venv --without-pip /opt/venv && \
+    python -m pip --python /opt/venv install --no-cache-dir -r requirements.txt
 
 FROM python:3.12-slim
 

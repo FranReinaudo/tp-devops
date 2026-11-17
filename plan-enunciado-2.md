@@ -51,6 +51,8 @@ Facturas, transacciones, tarjetas y web ya utilizaban builds multietapa en el TP
 
 **Criterio de cierre.** Las seis imágenes de aplicación usan builds multietapa, ambas APIs pasan sus pruebas funcionales y el README documenta el impacto medido.
 
+**Paso 2 completado localmente el 17 de noviembre de 2026.** Pagos y clientes arrancaron con sus imágenes multietapa y consultaron MariaDB. El [README, sección 3.1](README.md#31-construcción-multietapa-de-las-cinco-apis-y-la-web) registra los tamaños antes y después y los resultados HTTP. El control de los seis Dockerfiles pasó localmente y quedó configurado en `.gitlab-ci.yml`; la ejecución en el runner del LabSys corresponde al paso 3.
+
 ## 3. Conseguir una primera validación útil en GitLab
 
 1. Comprobar que el proyecto tiene habilitado el Container Registry del LabSys y que un runner acepta `devops-runner`. Identificar el executor, cuántos jobs admite en simultáneo y qué método de construcción soporta. Documentar en el README la elección del runner.
