@@ -219,6 +219,16 @@ y guarda estado local para reanudar sin duplicar recursos cuando el sandbox cort
 
 ---
 
+### 3.11. Runner de GitLab para la Parte 2
+
+Elegimos el runner de grupo **#12**, con la etiqueta `devops-runner`, porque ya ejecutó correctamente el job de prueba del proyecto en `main` (commit `c5504926`). Su log identifica GitLab Runner 18.4.0, executor Docker e imagen predeterminada `docker:latest`. El job ejecutó `echo "Hola"` y terminó con `Job succeeded`. El grupo también dispone del runner **#22**, etiquetado `runner-without-dind`.
+
+Las fichas del #12 y del #22 muestran que ambos están en línea y aceptan jobs sin etiqueta. El log del job de prueba identifica el slot `concurrent-0`. El máximo de jobs simultáneos y el método habilitado para construir imágenes en el #12 siguen pendientes de confirmación.
+
+**Container Registry.** En `feature/tp2` (commit `c13d0e01`), el job `consultar_registry` del runner #12 mostró `CI_REGISTRY=registry-alumnos.labsis.frc.utn.edu.ar:8443`. Para `CI_REGISTRY_IMAGE` imprimió `NO DEFINIDA`, el valor alternativo del script cuando la variable está vacía o ausente. El grupo obtuvo HTTP 404 al abrir el enlace directo y la opción Container Registry no figuraba en la configuración del proyecto. Quedan por confirmar la habilitación para el grupo y la ruta autorizada para publicar sus imágenes.
+
+[Jobs del grupo](https://labsys.frc.utn.edu.ar/gitlab/desarrollo-y-operaciones-devops/tps-2026/grupo-14/tp-1-devops/-/jobs)
+
 ## 4. Las dos clases de variables de entorno
 
 Esto confunde y el compose usa las dos a la vez:
