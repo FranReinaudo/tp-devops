@@ -1,6 +1,6 @@
 # Plan de implementación del Enunciado 2 · Grupo 14
 
-El objetivo es que GitLab valide, construya, escanee, publique, despliegue y verifique el stack de FinTech Nova. La mejora del TP1 acordada a partir de la devolución de la cátedra es **aplicar builds multietapa a las siete imágenes**, incluidas las de servicios interpretados y la base de datos. El plan propone AWS Academy como destino porque el grupo ya dispone de scripts, pruebas y documentación para EC2.
+El objetivo es que GitLab valide, construya, escanee, publique, despliegue y verifique el stack de FinTech Nova. La mejora del TP1 acordada a partir de la devolución de la cátedra es **aplicar builds multietapa a las seis imágenes de aplicación**. La base de datos conserva el Dockerfile provisto por la cátedra. El plan propone AWS Academy como destino porque el grupo ya dispone de scripts, pruebas y documentación para EC2.
 
 ## 1. Fijar el alcance y registrar la referencia del TP1
 
@@ -11,26 +11,45 @@ El objetivo es que GitLab valide, construya, escanee, publique, despliegue y ver
 
 **Criterio de cierre.** El grupo tiene identificados el commit de referencia, los siete contextos de construcción y las condiciones a verificar después de los cambios.
 
-## 2. Aplicar la corrección de multistage a los siete servicios
+### Registro del paso 1 · 17 de noviembre de 2026
 
-Cuatro Dockerfiles ya utilizan etapas de construcción y ejecución. El trabajo nuevo se concentra en `api-pagos`, `api-clientes` y `db`. En cada caso, definir qué produce la primera etapa, qué copia la última y qué necesita el proceso al arrancar.
+**Referencia de código.** Rama `feature/tp2`, commit `5d39beafaa5255a00f46763b143e42c03163cb6e`, tomado antes de implementar la corrección multietapa. La plataforma de construcción configurada en `deploy.py` es `linux/amd64`, coherente con la EC2 x86_64 documentada en [AWS_EC2.md](AWS_EC2.md).
+
+| Imagen de Docker Hub registrada en el TP1 | Contexto (contiene el Dockerfile) | Etapas | Tamaño histórico | Límite CPU / memoria en Compose |
+|---|---|---:|---:|---|
+| `tminad/api-clientes-g14:1.0.0` | `api-clientes/` | 1 | 197 MB | 0,25 / 128M |
+| `joaquinacosta/api-facturas-g14:1.0.0` | `api-facturas/` | 2 | 497 MB | 0,50 / 512M |
+| `tminad/api-pagos-g14:1.0.0` | `api-pagos/` | 1 | 346 MB | 0,25 / 192M |
+| `tminad/api-tarjetas-g14:1.0.0` | `api-tarjetas/` | 2 | 323 MB | 0,25 / 192M |
+| `joaquinacosta/api-transacciones-g14:1.0.0` | `api-transacciones/` | 2 | 29 MB | 0,25 / 64M |
+| `joaquinacosta/db-fintech-g14:1.0.1` | `db/` | 1 | 702 MB | 0,50 / 512M |
+| `joaquinacosta/web-fintech-g14:1.0.1` | `web/` | 2 | 105 MB | 0,25 / 64M |
+
+Los tags y sus siete identificadores SHA-256 completos están en el [inventario del escaneo del TP1](resultados-seguridad/imagenes-analizadas.txt). Los tamaños provienen de la [sección 3.1 del README](README.md). Docker Engine no estuvo accesible durante este registro, por lo que la plataforma por imagen, los digests del registry y los tamaños en bytes quedan pendientes de inspección directa. Para comparar antes y después en el paso 2, registrar el tamaño en bytes de ambas versiones con el mismo método y para `linux/amd64`.
+
+**Condiciones de aceptación tomadas de Compose.** Solo `web-fintech-g14` publica `443:443`. El puerto 80, las cinco APIs y MariaDB quedan sin puertos publicados al host. Los siete servicios comparten `network-fintech-g14` y usan `restart: always`. Las APIs esperan el control de salud de MariaDB. La DB monta `db-fintech-g14-data` en `/var/lib/mysql`, y tanto la DB como las APIs reciben su configuración mediante archivos de entorno al desplegar. En EC2 se deberá comprobar también el cierre de 80 en el Security Group, la persistencia al recrear el contenedor y la respuesta por HTTPS de la portada y de las cinco APIs.
+
+**Punto de partida de CI.** El único job declarado en [la configuración de GitLab](.gitlab-ci.yml) es `comprobacion`, en la etapa `validacion`, con la etiqueta `devops-runner` y el comando `echo "Hola"`.
+
+## 2. Aplicar multistage a pagos y clientes
+
+Facturas, transacciones, tarjetas y web ya utilizaban builds multietapa en el TP1. La conversión corresponde a pagos y clientes. El Dockerfile de MariaDB provisto por la cátedra queda fuera del cambio.
 
 | Dockerfile | Trabajo previsto | Comprobación específica |
 |---|---|---|
 | `api-pagos/Dockerfile` | Crear una etapa de dependencias con Node y el lockfile. Ejecutar `npm ci --omit=dev`. En la etapa final usar una base compatible y copiar `node_modules`, los manifiestos necesarios para `npm start` y `src/`. Conservar el usuario `node`. | Arrancar la API y leer pagos desde MariaDB. Revisar que el caché generado por la instalación quede en la primera etapa. |
 | `api-clientes/Dockerfile` | Instalar los paquetes de `requirements.txt` en un entorno virtual, por ejemplo `/opt/venv`, en la primera etapa. Copiar ese entorno a la misma ruta sobre una base Python compatible, añadir el código de la API y conservar el usuario `app`. | Comprobar que el proceso usa el Python del entorno copiado, carga el conector de base de datos y responde en clientes. |
-| `db/Dockerfile` | Incorporar una etapa de preparación que reúna los scripts de inicialización, compruebe sus nombres, orden, finales LF y sintaxis del script de shell. Copiar desde esa etapa los archivos validados a `/docker-entrypoint-initdb.d/` en la imagen MariaDB prevista. Conservar los permisos requeridos y el arranque de la imagen oficial. | Probar con un volumen de prueba nuevo para verificar la inicialización de las cinco bases. Recrear después el contenedor con ese mismo volumen y comprobar que conserva un dato de prueba. |
 | `api-facturas/Dockerfile` | Revisar la separación existente entre Maven/JDK y el JRE que recibe el JAR. | Arrancar el JAR con los límites de memoria de Compose y consultar facturas. |
 | `api-transacciones/Dockerfile` | Conservar la compilación en Go y la copia del binario a Alpine. Revisar los certificados necesarios para las conexiones salientes. | Consultar transacciones y comprobar la funcionalidad que requiere HTTPS saliente. |
 | `api-tarjetas/Dockerfile` | Revisar las etapas SDK y ASP.NET y la copia de la salida de `dotnet publish`. | Arrancar la aplicación con el usuario configurado y consultar tarjetas. |
 | `web/Dockerfile` | Revisar las etapas Node/Vite y NGINX. La imagen de ejecución debe servir la salida `dist/` y conservar la configuración del proxy y de TLS. | Abrir la portada por HTTPS y consultar las cinco rutas de API a través de NGINX. |
 
-1. Implementar primero pagos y comparar su resultado con el Dockerfile de una etapa. Es el caso que permite mostrar cómo se separa la instalación de dependencias de la ejecución en JavaScript. Continuar con clientes y DB, y revisar los otros cuatro servicios.
-2. Incorporar a la validación de CI un control sobre los **siete Dockerfiles que realmente consume la matriz de build**. Comprobar que la etapa final utiliza un artefacto preparado en una etapa anterior. Completar el control estructural construyendo y probando cada imagen.
+1. Comparar las nuevas etapas de pagos y clientes con los Dockerfiles del commit de referencia. Verificar el arranque y la consulta a MariaDB de ambas APIs.
+2. Incorporar a CI la comprobación multietapa para las cinco APIs y la web. Mantener los siete servicios en la matriz de construcción y escaneo.
 3. Medir las imágenes anteriores y nuevas bajo las mismas condiciones de arquitectura, bases y método de medición. Registrar por servicio el tamaño final, la diferencia en MB y porcentaje y los archivos o herramientas que se dejaron fuera. Si interesa medir la carga de despliegue, cronometrar también una descarga con condiciones de caché equivalentes. CPU y RAM en ejecución requieren una medición aparte bajo la misma carga.
-4. Actualizar la sección 3.1 del README con el diseño final y los resultados, incluidos los tamaños que apenas cambien. La base oficial puede dominar el tamaño de MariaDB; en ese caso documentar el beneficio concreto de validar los scripts antes de empaquetarlos. Elegir para la demo un ejemplo con evidencia.
+4. Actualizar la sección 3.1 del README con los resultados de pagos y clientes, incluidos los tamaños que apenas cambien. Elegir para la demo un ejemplo con evidencia.
 
-**Criterio de cierre.** Las siete imágenes tienen etapas con una finalidad identificable, el stack conserva su comportamiento y el README permite verificar el impacto medido de la corrección.
+**Criterio de cierre.** Las seis imágenes de aplicación usan builds multietapa, ambas APIs pasan sus pruebas funcionales y el README documenta el impacto medido.
 
 ## 3. Conseguir una primera validación útil en GitLab
 
@@ -102,7 +121,7 @@ El flujo propuesto es `validacion → construccion → seguridad → publicacion
 |---|---|
 | `.gitlab-ci.yml` | Pipeline reproducible con etapas, paralelismo, controles, artefactos, publicación, despliegue y verificación. |
 | Container Registry y `docker-compose.yml` | Siete imágenes publicadas, referencias coherentes con la entrega y acceso de lectura desde EC2. |
-| Siete Dockerfiles | Builds multietapa y pruebas funcionales de las imágenes finales. |
+| Dockerfiles | Seis imágenes de aplicación multietapa y MariaDB con el Dockerfile de la cátedra. Pruebas funcionales del stack. |
 | `README.md` | Diagramas del pipeline y la arquitectura, jobs paralelos, ubicación de los controles, comparación multietapa antes/después, otras mejoras del TP1 resueltas y pendientes, capturas de la misma sesión y enlaces al registry y a la documentación. |
 | `SEGURIDAD.md` | Elección de herramientas, hallazgos reales, correcciones, riesgos aceptados, política de bloqueo y gestión de secretos. |
 | `ERRORES.md` | Problemas reales de la Parte 2, diagnóstico, solución y verificación posterior. Registrarlos a medida que ocurran. |
