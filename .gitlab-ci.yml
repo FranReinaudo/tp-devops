@@ -3,7 +3,7 @@ stages:
 
 comprobacion:
   stage: validacion
-  tag:
+  tags:
     - devops-runner
   script:
     - echo "Hola"
