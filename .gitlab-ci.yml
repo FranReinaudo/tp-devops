@@ -1,9 +1,10 @@
 stages:
   - validacion
 
-comprobacion:
+consultar_registry:
   stage: validacion
   tags:
     - devops-runner
   script:
-    - echo "Hola"
+    - 'echo "Registry: ${CI_REGISTRY:-NO DEFINIDO}"'
+    - 'echo "Ruta de imágenes: ${CI_REGISTRY_IMAGE:-NO DEFINIDA}"'
