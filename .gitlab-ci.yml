@@ -7,3 +7,51 @@ comprobacion:
     - devops-runner
   script:
     - echo "Hola"
+
+# Diagnostico temporal: ejecutar desde GitLab antes de definir el build del TP2.
+# No usa credenciales ni publica imagenes. Docker queda en la red del job.
+diagnostico-dind:
+  stage: validacion
+  image: docker:27.5.1-cli
+  tags:
+    - devops-runner
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+      command: ["--tls=false"]
+  variables:
+    FF_NETWORK_PER_BUILD: "true"
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    HEALTHCHECK_TCP_PORT: "2375"
+  when: manual
+  allow_failure: true
+  timeout: 5m
+  script:
+    - |
+      attempts=0
+      until docker info > /dev/null 2>&1; do
+        attempts=$((attempts + 1))
+        if [ "$attempts" -ge 30 ]; then
+          docker info
+          exit 1
+        fi
+        sleep 2
+      done
+    - docker version
+    - mkdir -p /tmp/probe-build
+    - printf 'FROM scratch\nLABEL purpose="tp2-runner-probe"\n' > /tmp/probe-build/Dockerfile
+    - docker build --tag tp2-runner-probe:test /tmp/probe-build
+    - docker image inspect tp2-runner-probe:test --format '{{.Id}}'
+
+diagnostico-sin-dind:
+  stage: validacion
+  image: alpine:3.21
+  tags:
+    - runner-without-dind
+  when: manual
+  allow_failure: true
+  timeout: 2m
+  script:
+    - echo "Runner disponible para jobs de validacion y analisis"
+    - uname -s
