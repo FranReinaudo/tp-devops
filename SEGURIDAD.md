@@ -12,8 +12,9 @@ Grupo 14 — *FinTech Nova*
 >
 > Docker Hub usa tokens de lectura/escritura en variables enmascaradas y
 > protegidas; el push se limita a ramas protegidas fuera de merge requests.
-> Configuración y pruebas: [Parte 2](docs/PARTE_2.md). Faltan SAST, revisión de
-> Dockerfiles, linting y despliegue. El warning de MySqlConnector 2.3.7 observado
+> Configuración y pruebas: [Parte 2](docs/PARTE_2.md). Se agregaron SAST, revisión de
+> Dockerfiles y linting, pendientes de su primera ejecución en GitLab. Falta el
+> despliegue desde CI. El warning de MySqlConnector 2.3.7 observado
 > en el build de tarjetas queda pendiente de análisis y corrección.
 
 ---
@@ -134,6 +135,48 @@ pasar antes del escaneo y del push. No se declara todavía una ejecución limpia
 de Trivy ni funcionamiento completo contra la base desplegada.
 
 ## 1. Gestión de secretos
+
+### Controles automáticos previos a las imágenes (Parte 2)
+
+Los jobs `sast`, `dockerfiles` y `lint` corren en paralelo en el stage `controles`,
+con `runner-without-dind`. Todos deben aprobar antes de construir, escanear o
+publicar imágenes. No usan tokens de servicios externos. Los reportes completos
+se guardan siete días, incluso si el control falla.
+
+| Control | Herramienta y alcance | Política |
+| --- | --- | --- |
+| SAST | Semgrep CE 1.145.0, reglas `p/default`; cinco APIs, web, scripts de despliegue y CI | Bloquea ERROR/HIGH/CRITICAL, errores de análisis o ausencia de archivos analizados de algún servicio. WARNING/INFO y niveles bajos se reportan para revisión. |
+| Dockerfiles | Hadolint 2.12.0, los siete Dockerfiles | Bloquea errores. Advertencias y recomendaciones se conservan en JSON y texto. |
+| Lint | yamllint 1.37.1 en YAML; Ruff 0.14.6 en Python; `sh -n` en el script de imágenes | Cualquier incumplimiento de las reglas seleccionadas bloquea. |
+| Imágenes | Trivy, dentro del job de cada imagen | Se mantiene el bloqueo de CRITICAL y fallos del escáner. |
+
+Semgrep analiza código fuente con reglas de seguridad; sus severidades no son
+equivalentes a CVSS. Se conserva JSON, SARIF, texto y log del escáner. No se usa
+la plataforma de pago ni análisis entre archivos de Semgrep Pro. El conjunto
+`p/default` se descarga del registry de reglas, por lo que puede cambiar entre
+ejecuciones aunque el motor esté fijado. La cobertura depende de las reglas
+disponibles para cada lenguaje; verificar un archivo no prueba ausencia de fallos.
+
+Hadolint sustituye a Checkov para este control del pipeline por su enfoque en
+Dockerfiles y bajo costo de ejecución. El análisis histórico de Checkov de la
+Parte 1 sigue conservado. En la ejecución local de Hadolint se encontró y corrigió
+**DL3021** en pagos: el destino de `COPY package.json package-lock.json` debe
+terminar en `/`. Quedan dos advertencias **DL3018** por paquetes `apk` sin versión
+fijada en web y transacciones. Se reportan sin bloquear: se prioriza recibir
+actualizaciones de los repositorios y analizarlas con Trivy; fijar paquetes y
+automatizar su actualización queda como mejora de reproducibilidad.
+
+El lint de Python bloquea errores de sintaxis, nombres sin definir y otras
+construcciones probablemente incorrectas (E9, F63, F7, F82). No impone todavía
+reformateo general ni reemplaza el SAST. El YAML exige claves únicas, indentación,
+booleanos claros y otras reglas de estilo. Se admiten LF/CRLF por el desarrollo
+en Windows y no se exige `---` inicial.
+
+Validación local: yamllint y Ruff aprobados; Hadolint aprobado tras corregir DL3021
+con las dos advertencias descritas. Semgrep no se ejecutó localmente: falta su
+primera corrida real en GitLab y la revisión de sus hallazgos. No se declara un
+resultado de SAST limpio. Las pruebas del evaluador usan reportes simulados y no
+reemplazan esa ejecución.
 
 ### 1.1. Ningún secreto en el repositorio ni en las imágenes
 

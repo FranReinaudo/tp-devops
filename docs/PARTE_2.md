@@ -28,7 +28,12 @@ determina cuántos builds pueden ejecutarse simultáneamente.
 
 ```mermaid
 flowchart LR
-  V[Validar Compose] --> B[7 jobs: construir, escanear y publicar]
+  V[Validar Compose] --> S[SAST: Semgrep]
+  V --> D[Dockerfiles: Hadolint]
+  V --> L[Lint: YAML, Python y shell]
+  S --> B[7 jobs: construir, escanear y publicar]
+  D --> B
+  L --> B
   B --> A[Artifacts: reportes Trivy y trazabilidad]
   B --> H[Docker Hub: solo si pasa seguridad y la rama esta protegida]
 ```
@@ -37,6 +42,13 @@ flowchart LR
 `ci/image.sh`: construye, analiza con Trivy y publica la misma imagen sin
 reconstruirla. El push solo se ejecuta desde ramas protegidas y fuera de merge
 requests; en las demás ramas se construye y analiza sin necesitar credenciales.
+
+Entre la validación de Compose y los jobs de imágenes se ejecuta el stage
+`controles`: `sast`, `dockerfiles` y `lint` son independientes y pueden correr
+en paralelo. Cualquier fallo bloquea todos los jobs de imágenes. Sus artifacts
+están en `reports/controles/`, con JSON/SARIF de Semgrep, JSON/texto por Dockerfile
+y resultados de lint. No se necesitan nuevas variables de GitLab para esta etapa.
+La política y hallazgos iniciales están en [SEGURIDAD.md](../SEGURIDAD.md).
 
 Trivy genera un JSON con todas las severidades y una tabla legible. El control
 se aplica sobre ese mismo JSON: cualquier CRITICAL bloquea el push, incluso sin
@@ -79,7 +91,8 @@ protegidas generan reportes pero omiten el push explícitamente.
 
 1. Subir los cambios en una rama de trabajo. Abrir el nuevo pipeline, no usar
    Retry sobre el anterior: ese ejecutaría la configuración vieja.
-2. Revisar `validar-compose` y los siete jobs `construir-escanear-publicar`.
+2. Revisar `validar-compose`, luego `sast`, `dockerfiles` y `lint`. Si aprueban,
+   siguen los siete jobs `construir-escanear-publicar`.
 3. Abrir los artifacts: `reports/<servicio>/trivy.json`, `trivy.txt`, `gate.txt`
    y datos del build. Si falla por críticos, revisar y corregir las dependencias
    o bases detectadas; no desactivar el control para conseguir verde.
@@ -92,8 +105,8 @@ protegidas generan reportes pero omiten el push explícitamente.
 
 Esta etapa todavía no demuestra cumplimiento completo del TP2. Quedan pendientes:
 
-1. SAST, revisión de Dockerfiles y linting; análisis y corrección de hallazgos.
-2. Validar el nuevo flujo en GitLab y confirmar publicación real en Docker Hub.
+1. Ejecutar los nuevos controles previos en GitLab y revisar los reportes SAST.
+2. Conservar capturas del pipeline y referencias de las imágenes publicadas.
 3. Preparación de EC2 y despliegue desde GitLab con secretos en variables CI/CD.
 4. Verificación HTTPS de web y cinco APIs y evidencias de una sesión de AWS.
 5. Documentación general y demo de hasta diez minutos.
@@ -101,3 +114,22 @@ Esta etapa todavía no demuestra cumplimiento completo del TP2. Quedan pendiente
 Referencia: [GitLab CI/CD YAML](https://docs.gitlab.com/ci/yaml/).
 Autenticación: [Docker Hub tokens](https://docs.docker.com/security/access-tokens/).
 Control: [Trivy convert](https://trivy.dev/docs/latest/references/configuration/cli/trivy_convert/).
+SAST: [Semgrep CLI](https://semgrep.dev/docs/cli-reference).
+Dockerfiles: [Hadolint](https://github.com/hadolint/hadolint).
+
+## Comprobación de los controles
+
+- `sast`: descargar `reports/controles/sast/semgrep.json` y `semgrep.sarif`.
+  El log del evaluador debe informar cantidad de hallazgos y bloqueantes.
+  Un fallo del motor o falta de cobertura de un servicio también debe dar rojo.
+- `dockerfiles`: abrir los reportes por servicio. Se esperan dos recomendaciones
+  DL3018 documentadas, que no bloquean; un error como DL3021 sí debe bloquear.
+- `lint`: abrir `yamllint.txt`, `ruff.json`, `shell.txt` y `policy-tests.txt`.
+- Para demostrar el bloqueo en una rama temporal sin protección, introducir
+  por separado un YAML con clave duplicada o un `COPY` con varios orígenes y
+  destino sin `/`. Confirmar que el control falla y que los jobs de imágenes no
+  se ejecutan. Revertir después el cambio de prueba. No hacerlo sobre la rama
+  destinada a publicar.
+- Las pruebas `tests/test_sast_policy.py` verifican casos de reportes limpios,
+  críticos, errores y análisis incompleto. La detección real de Semgrep debe
+  verificarse con sus propios resultados; estas pruebas no ejecutan el motor.

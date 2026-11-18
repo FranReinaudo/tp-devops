@@ -1,0 +1,6 @@
+target-version = "py312"
+
+[lint]
+# Errores funcionales: nombres sin definir, formatos, comparaciones y sintaxis.
+# El formato completo del codigo existente se tratara en una mejora aparte.
+select = ["E9", "F63", "F7", "F82"]

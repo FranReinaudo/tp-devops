@@ -1,0 +1,14 @@
+extends: default
+
+rules:
+  document-start: disable
+  line-length:
+    max: 160
+  # El checkout local de Windows usa CRLF; CI usa LF.
+  new-lines: disable
+  truthy:
+    level: error
+  comments:
+    level: error
+  comments-indentation:
+    level: error

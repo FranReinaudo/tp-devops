@@ -1,5 +1,6 @@
 stages:
   - validacion
+  - controles
   - imagenes
 
 workflow:
@@ -29,6 +30,76 @@ validar-compose:
         cp "$service/env.example" "$service/.env"
       done
     - docker compose config --quiet
+
+.control:
+  stage: controles
+  timeout: 15m
+  dependencies: []
+  artifacts:
+    when: always
+    name: "${CI_JOB_NAME}-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - reports/controles/
+    expire_in: 7 days
+
+sast:
+  extends: .control
+  image:
+    name: semgrep/semgrep:1.145.0
+    entrypoint: [""]
+  script:
+    - mkdir -p reports/controles/sast
+    - |
+      status=0
+      semgrep scan --config p/default --metrics=off --disable-version-check --strict \
+        --exclude '**/obj/**' --exclude '**/bin/**' --exclude '**/node_modules/**' \
+        --exclude '**/target/**' --exclude '**/dist/**' \
+        --json-output reports/controles/sast/semgrep.json \
+        --sarif-output reports/controles/sast/semgrep.sarif \
+        api-clientes api-pagos api-facturas api-transacciones api-tarjetas web \
+        deploy.py create_ec2.py ci \
+        > reports/controles/sast/semgrep.txt 2> reports/controles/sast/scan.log || status=$?
+      cat reports/controles/sast/scan.log reports/controles/sast/semgrep.txt
+      if [ "$status" -ne 0 ]; then exit "$status"; fi
+    - python ci/check_sast.py reports/controles/sast/semgrep.json
+
+dockerfiles:
+  extends: .control
+  image:
+    name: hadolint/hadolint:2.12.0-alpine
+    entrypoint: [""]
+  script:
+    - mkdir -p reports/controles/dockerfiles
+    - |
+      status=0
+      for service in db web api-clientes api-pagos api-facturas api-transacciones api-tarjetas; do
+        hadolint --failure-threshold error --format json "$service/Dockerfile" \
+          > "reports/controles/dockerfiles/${service}.json" || status=1
+        hadolint --failure-threshold error "$service/Dockerfile" \
+          > "reports/controles/dockerfiles/${service}.txt" 2>&1 || status=1
+        cat "reports/controles/dockerfiles/${service}.txt"
+      done
+      exit "$status"
+
+lint:
+  extends: .control
+  image: python:3.12-slim
+  before_script:
+    - python -m pip install --disable-pip-version-check -r ci/lint-requirements.txt
+  script:
+    - mkdir -p reports/controles/lint
+    - |
+      status=0
+      yamllint --strict -c .yamllint.yml .gitlab-ci.yml docker-compose.yml .yamllint.yml \
+        > reports/controles/lint/yamllint.txt 2>&1 || status=1
+      ruff check --config ruff.toml --output-format json api-clientes ci tests deploy.py create_ec2.py \
+        > reports/controles/lint/ruff.json || status=1
+      sh -n ci/image.sh > reports/controles/lint/shell.txt 2>&1 || status=1
+      python -m unittest discover -s tests -p test_sast_policy.py \
+        > reports/controles/lint/policy-tests.txt 2>&1 || status=1
+      cat reports/controles/lint/yamllint.txt reports/controles/lint/ruff.json reports/controles/lint/shell.txt
+      cat reports/controles/lint/policy-tests.txt
+      exit "$status"
 
 # Daemon temporal en la red del job; configuracion probada en el laboratorio.
 .docker-build:
