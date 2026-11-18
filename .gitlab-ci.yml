@@ -60,7 +60,10 @@ sast:
         deploy.py create_ec2.py ci \
         > reports/controles/sast/semgrep.txt 2> reports/controles/sast/scan.log || status=$?
       cat reports/controles/sast/scan.log reports/controles/sast/semgrep.txt
-      if [ "$status" -ne 0 ]; then exit "$status"; fi
+      if [ "$status" -ne 0 ]; then
+        python ci/check_sast.py reports/controles/sast/semgrep.json || true
+        exit "$status"
+      fi
     - python ci/check_sast.py reports/controles/sast/semgrep.json
 
 dockerfiles:

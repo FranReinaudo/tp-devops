@@ -119,6 +119,20 @@ Dockerfiles: [Hadolint](https://github.com/hadolint/hadolint).
 
 ## Comprobación de los controles
 
+El primer reporte SAST de Semgrep 1.145.0 registró un error `PartialParsing`
+en las instrucciones `RUN` de `api-clientes/Dockerfile` (salida 3 con `--strict`).
+La imagen ya había construido correctamente: este resultado corresponde al
+analizador, no a un fallo de Docker. Se reescribieron esas instrucciones en
+formato exec JSON manteniendo los comandos y el usuario final `app`.
+La corrección debe confirmarse ejecutando Semgrep en un pipeline nuevo.
+El job ahora imprime los errores del JSON antes de conservar la salida fallida
+del motor; no se desactiva `--strict` ni se excluye el Dockerfile.
+
+Ese reporte contenía además 13 hallazgos `WARNING` y uno `INFO`, ninguno por
+encima del umbral de bloqueo. Las alertas sobre Flask, HTTP interno, CSRF y
+Nginx quedan visibles para revisión; que no bloqueen no demuestra ausencia de
+riesgos ni constituye una excepción a futuras alertas de mayor severidad.
+
 - `sast`: descargar `reports/controles/sast/semgrep.json` y `semgrep.sarif`.
   El log del evaluador debe informar cantidad de hallazgos y bloqueantes.
   Un fallo del motor o falta de cobertura de un servicio también debe dar rojo.

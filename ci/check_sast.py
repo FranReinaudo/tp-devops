@@ -12,7 +12,12 @@ def check_report(report):
     if not isinstance(report, dict) or not isinstance(report.get("results"), list):
         raise ValueError("Reporte SAST incompleto: falta la lista results")
     if report.get("errors"):
-        raise ValueError("Semgrep reporto errores: revisar scan.log y semgrep.json")
+        details = "; ".join(
+            f"{error.get('path', '(sin ruta)')}: {error.get('message', error)}"
+            if isinstance(error, dict) else str(error)
+            for error in report["errors"]
+        )
+        raise ValueError("Semgrep reporto errores: " + details)
     scanned = report.get("paths", {}).get("scanned", [])
     missing = [service for service in SERVICES
                if not any(str(path).replace("\\", "/").removeprefix("./").startswith(service + "/")

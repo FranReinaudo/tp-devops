@@ -36,6 +36,12 @@ class SastPolicyTests(unittest.TestCase):
             with self.subTest(report=broken), self.assertRaises(ValueError):
                 check_report(broken)
 
+    def test_parser_error_identifies_file_and_reason(self):
+        failed = report()
+        failed["errors"] = [{"path": "api-clientes/Dockerfile", "message": "PartialParsing"}]
+        with self.assertRaisesRegex(ValueError, "api-clientes/Dockerfile: PartialParsing"):
+            check_report(failed)
+
 
 if __name__ == "__main__":
     unittest.main()
