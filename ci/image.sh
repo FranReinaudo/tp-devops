@@ -48,14 +48,14 @@ printf 'commit=%s\nservice=%s\nscanner=%s\n' "$CI_COMMIT_SHA" "$SERVICE" "$trivy
 echo "Analizando $SERVICE con Trivy"
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
   "$trivy_image" image --image-src docker --scanners vuln \
-  --timeout 15m --format json --exit-code 0 "$image" \
+  --timeout 15m --no-progress --format json --exit-code 0 "$image" \
   > "$report_dir/trivy.json"
 
 # Convertir el mismo resultado evita repetir el escaneo o cambiar la DB de CVEs
 # entre la generacion del reporte y la decision de publicar.
 convert_report() {
   docker run --rm -i --entrypoint sh "$trivy_image" -c \
-    'cat > /tmp/report.json; exec trivy convert "$@" /tmp/report.json' sh "$@" \
+    'cat > /tmp/report.json; exec trivy convert --scanners vuln "$@" /tmp/report.json' sh "$@" \
     < "$report_dir/trivy.json"
 }
 convert_report --format table --exit-code 0 > "$report_dir/trivy.txt"

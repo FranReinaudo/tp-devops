@@ -8,13 +8,13 @@ WORKDIR /app
 COPY pom.xml .
 
 # Descargar dependencias de maven
-RUN mvn dependency:go-offline -B 
+RUN mvn -B -ntp dependency:go-offline
 
 # Copiar codigo fuente en el contenedor de docker
 COPY src ./src
 
-# Compilacion: Borrar compilaciones anteriores, generamos el .jar y no ejecutamos test durante el build
-RUN mvn clean package -DskipTests
+# La prueba HTTP/JPA debe pasar antes de generar la imagen final.
+RUN mvn -B -ntp clean verify
 
 # Etapa de ejecucion (Multistaging)
 # Solo traemos la imagen de java para poder ejecutar codigo, pero ya no traemos maven

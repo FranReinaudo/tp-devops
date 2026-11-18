@@ -18,6 +18,121 @@ Grupo 14 — *FinTech Nova*
 
 ---
 
+## Hallazgo de CI en api-clientes (Parte 2)
+
+El pipeline del commit `98cd5ca53fd4e1ae05a108b3e47351693822dd60` construyó
+`api-clientes`, pero Trivy detectó **CVE-2024-36039**, CRITICAL, en PyMySQL 1.1.0.
+El control bloqueó la publicación y los reportes se subieron con HTTP 201.
+El problema afecta el tratamiento de diccionarios de entrada no confiable en
+consultas SQL. Los endpoints reciben valores desde JSON, por lo que no se acepta
+el hallazgo como riesgo sin corregir.
+
+Se actualizó la dependencia a **1.1.1**, versión que corrige este CVE según las
+[notas oficiales](https://github.com/PyMySQL/PyMySQL/releases/tag/v1.1.1).
+La corrección está aplicada en el repositorio; falta reconstruir y reescanear
+en GitLab y probar las operaciones de clientes contra la DB desplegada.
+Esto no implica que se hayan corregido todos los hallazgos de otras severidades.
+
+## Hallazgo de CI en api-pagos (Parte 2)
+
+En el mismo commit `98cd5ca53fd4e1ae05a108b3e47351693822dd60`, Trivy bloqueó
+`api-pagos` por **CVE-2023-45853** en `zlib1g` `1:1.2.13.dfsg-1`, heredado de
+`node:24-bookworm-slim`. El reporte mostró CRITICAL y `will_not_fix`; los
+artifacts se guardaron correctamente con HTTP 201 y no se ejecutó el push.
+
+El [tracker oficial de Debian](https://security-tracker.debian.org/tracker/CVE-2023-45853)
+aclara que el código afectado es `contrib/minizip` y que no se compila ni se
+distribuye en los binarios de ese paquete fuente en Bookworm. Por tanto,
+`will_not_fix` no demuestra por sí solo que la API sea explotable. Esta precisión
+complementa el análisis histórico de la Parte 1 más abajo.
+
+Se cambia la base a `node:24-trixie-slim`, variante oficial que conserva Node 24
+y usa Debian Trixie, cuyo paquete zlib figura corregido para este CVE. No se
+agregan exclusiones al escáner ni se relaja el control de críticos. La migración
+está aplicada, pero falta verificar build, nuevo escaneo, arranque y operaciones
+de pagos (DB y consulta externa) en el pipeline y la instancia desplegada.
+
+## Hallazgo de CI en api-transacciones (Parte 2)
+
+En el commit `98cd5ca53fd4e1ae05a108b3e47351693822dd60`, el build terminó y
+Trivy bloqueó la publicación por **CVE-2025-68121**, CRITICAL, en la biblioteca
+estándar Go **1.22.12** integrada en `app/api-transacciones`. Los reportes se
+subieron correctamente con HTTP 201. No fue un fallo de autenticación o push.
+
+El [aviso oficial de Go](https://pkg.go.dev/vuln/GO-2026-4337) describe una
+validación incorrecta al reanudar sesiones TLS cuando cambia la configuración
+de autoridades certificadoras. La detección por versión no demuestra por sí
+sola que la aplicación use las condiciones necesarias para explotar el fallo.
+
+Se cambia el builder a `golang:1.26-alpine3.23` para recompilar con una biblioteca
+estándar corregida. Cambiar únicamente la imagen final no actualizaría esa
+biblioteca dentro del binario estático. `go.mod` conserva su versión mínima 1.22;
+el compilador usado por CI queda definido por el Dockerfile.
+
+También se actualiza la base final de Alpine 3.20 a 3.23: el log advierte que
+3.20 está fuera de soporte regular, mientras que la rama 3.23 tiene soporte
+para `main` hasta noviembre de 2027 según el
+[calendario oficial](https://alpinelinux.org/releases/).
+La actualización está aplicada; faltan build, reescaneo y pruebas de arranque,
+acceso a DB y consulta HTTPS externa. No se agregan excepciones al control.
+
+## Hallazgo de CI en api-tarjetas (Parte 2)
+
+El pipeline del commit `98cd5ca53fd4e1ae05a108b3e47351693822dd60` bloqueó
+`api-tarjetas` por **CVE-2023-45853**, CRITICAL, en `zlib1g`
+`1:1.2.13.dfsg-1` de Debian Bookworm. La construcción terminó correctamente y
+los reportes se subieron con HTTP 201. Es el mismo hallazgo de paquete fuente
+analizado para pagos; no demuestra por sí solo explotación de la API.
+
+Se cambian SDK y ASP.NET a las variantes `8.0-noble` (Ubuntu 24.04). Ubuntu
+registra zlib de Noble como **no afectado** por este CVE en su
+[aviso oficial](https://ubuntu.com/security/CVE-2023-45853).
+Se conserva el framework `net8.0` y el usuario `app`; este cambio de distribución
+no extiende el ciclo de soporte de .NET 8. La actualización mayor del framework
+queda pendiente de evaluación aparte. No se agregan exclusiones de seguridad.
+
+La modificación está aplicada; faltan reconstrucción, reescaneo y pruebas de
+arranque y CRUD contra MariaDB. El aviso moderado de MySqlConnector observado
+en la compilación no causó este bloqueo y sigue pendiente de revisión con el
+reporte completo; no se declara corregido por cambiar la imagen base.
+
+## Hallazgos de CI en api-facturas y DB (Parte 2)
+
+En el pipeline `98cd5ca53fd4e1ae05a108b3e47351693822dd60`, facturas presentó
+nueve hallazgos CRITICAL: ocho en Tomcat embebido 10.1.30 y uno en Spring Web MVC
+6.1.13. Incluyen CVE-2025-24813, CVE-2026-41293, CVE-2026-43512,
+CVE-2026-43515, CVE-2026-55276, CVE-2026-65182, CVE-2026-65905,
+CVE-2026-68525 y CVE-2026-47884. El control bloqueó el push y los reportes
+se guardaron con HTTP 201.
+
+Se migra el parent de Spring Boot 3.3.4 a **4.0.9**, cuyo conjunto administrado
+incluye Spring Framework **7.0.10** y Tomcat **11.0.27**, según las
+[notas oficiales](https://github.com/spring-projects/spring-boot/releases/tag/v4.0.9).
+Se usa el starter `spring-boot-starter-webmvc` de Boot 4 y se conserva Java 21.
+No se mezclan versiones mayores de Spring mediante overrides individuales.
+El build ahora ejecuta `mvn clean verify`, con una prueba HTTP de alta, consulta,
+listado, modificación y baja, incluida serialización de fechas y persistencia
+JPA. Usa H2 en modo MySQL solo para tests; no reemplaza la prueba con MariaDB.
+
+En DB, el bloqueo provino de **CVE-2025-68121** en Go **1.24.6** integrado en
+`/usr/local/bin/gosu`, no del motor MariaDB. Los reportes también se subieron con
+HTTP 201. La publicación oficial de gosu 1.19 usa Go 1.24.6. Su
+[política de seguridad](https://github.com/tianon/gosu/blob/1.19/SECURITY.md)
+advierte que los CVE de bibliotecas no usadas no implican explotación de gosu;
+no se ha demostrado alcanzabilidad del fallo TLS en este ejecutable.
+
+Para conservar la política sin exclusiones, se recompila el código de gosu 1.19
+(commit `6456aaa`) con Go 1.26 y se copia el binario estático a la imagen de
+MariaDB 11.8.9-ubi9. No se cambia el motor, el volumen ni el entrypoint. El build
+comprueba que gosu cambia al UID de mysql y puede ejecutar `mariadbd --version`.
+La imagen final no incluye el compilador Go.
+
+**Estado:** cambios aplicados, pendientes de build y reescaneo real en GitLab.
+El entorno local no dispone de Docker, Java/Maven ni Go para ejecutar estas
+comprobaciones. Las pruebas HTTP y de gosu están incorporadas al build y deberán
+pasar antes del escaneo y del push. No se declara todavía una ejecución limpia
+de Trivy ni funcionamiento completo contra la base desplegada.
+
 ## 1. Gestión de secretos
 
 ### 1.1. Ningún secreto en el repositorio ni en las imágenes

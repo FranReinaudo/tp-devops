@@ -1,5 +1,5 @@
 # Etapa 1: Construccion o compilacion
-FROM golang:1.22-alpine AS build
+FROM golang:1.26-alpine3.23 AS build
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o api-transacciones .
 
 
-FROM alpine:3.20
+FROM alpine:3.23
 
 WORKDIR /app
 
