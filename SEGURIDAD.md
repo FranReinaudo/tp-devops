@@ -3,6 +3,19 @@
 **Trabajo Práctico 2026 — Parte 1: Dockerización y despliegue en AWS EC2**
 Grupo 14 — *FinTech Nova*
 
+> Avance Parte 2: el pipeline ahora ejecuta Trivy antes de publicar cada imagen.
+> Cualquier vulnerabilidad CRITICAL, incluso sin parche, o error del escáner
+> bloquea la publicación. El reporte incluye todas las severidades; las restantes
+> se informan para revisión. No hay excepciones configuradas. Los reportes se
+> guardan siete días incluso al fallar el control. Los resultados históricos de
+> este documento corresponden a la Parte 1, no a una nueva ejecución de CI.
+>
+> Docker Hub usa tokens de lectura/escritura en variables enmascaradas y
+> protegidas; el push se limita a ramas protegidas fuera de merge requests.
+> Configuración y pruebas: [Parte 2](docs/PARTE_2.md). Faltan SAST, revisión de
+> Dockerfiles, linting y despliegue. El warning de MySqlConnector 2.3.7 observado
+> en el build de tarjetas queda pendiente de análisis y corrección.
+
 ---
 
 ## 1. Gestión de secretos

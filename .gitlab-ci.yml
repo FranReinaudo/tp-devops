@@ -1,6 +1,6 @@
 stages:
   - validacion
-  - build
+  - imagenes
 
 workflow:
   rules:
@@ -56,26 +56,19 @@ validar-compose:
         sleep 2
       done
 
-construir:
+construir-escanear-publicar:
   extends: .docker-build
-  stage: build
-  timeout: 30m
+  stage: imagenes
+  timeout: 45m
   dependencies: []
   parallel:
     matrix:
       - SERVICE: [db, web, api-clientes, api-pagos, api-facturas, api-transacciones, api-tarjetas]
   script:
-    - IMAGE="fintech-ci/${SERVICE}:${CI_COMMIT_SHA}"
-    - docker build --pull --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --tag "$IMAGE" "$SERVICE"
-    - mkdir -p images
-    - docker image inspect "$IMAGE" --format '{{.Id}}' > "images/${SERVICE}.id"
-    - docker save --output "images/${SERVICE}.tar" "$IMAGE"
-    - gzip "images/${SERVICE}.tar"
-    - sha256sum "images/${SERVICE}.tar.gz" > "images/${SERVICE}.sha256"
+    - sh ci/image.sh
   artifacts:
-    name: "image-${SERVICE}-${CI_COMMIT_SHORT_SHA}"
+    when: always
+    name: "reports-${SERVICE}-${CI_COMMIT_SHORT_SHA}"
     paths:
-      - images/${SERVICE}.tar.gz
-      - images/${SERVICE}.id
-      - images/${SERVICE}.sha256
-    expire_in: 1 day
+      - reports/${SERVICE}/
+    expire_in: 7 days

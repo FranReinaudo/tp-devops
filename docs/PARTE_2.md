@@ -28,43 +28,76 @@ determina cuántos builds pueden ejecutarse simultáneamente.
 
 ```mermaid
 flowchart LR
-  V[Validar Compose] --> B[Construir: 7 jobs independientes]
-  B --> A[Artifacts: imagen comprimida, ID y checksum por servicio]
+  V[Validar Compose] --> B[7 jobs: construir, escanear y publicar]
+  B --> A[Artifacts: reportes Trivy y trazabilidad]
+  B --> H[Docker Hub: solo si pasa seguridad y la rama esta protegida]
 ```
 
-`validar-compose` usa las plantillas sin credenciales reales y valida sin iniciar
-servicios. Cada job `construir` construye un Dockerfile, etiqueta la imagen con el
-commit y guarda un archivo comprimido. Las próximas etapas podrán escanear y
-publicar esa misma imagen, sin reconstruirla.
+`validar-compose` valida sin iniciar servicios. Cada job de la matriz ejecuta
+`ci/image.sh`: construye, analiza con Trivy y publica la misma imagen sin
+reconstruirla. El push solo se ejecuta desde ramas protegidas y fuera de merge
+requests; en las demás ramas se construye y analiza sin necesitar credenciales.
 
-`fintech-ci/<servicio>:<commit>` es una etiqueta local del daemon temporal, no un
-repositorio al que se haga push. La futura publicación deberá reetiquetar la
-imagen para la cuenta de Docker Hub correspondiente.
+Trivy genera un JSON con todas las severidades y una tabla legible. El control
+se aplica sobre ese mismo JSON: cualquier CRITICAL bloquea el push, incluso sin
+parche disponible. Un error del escáner también bloquea. Las demás severidades
+se informan y deben revisarse; no hay excepciones automáticas.
 
-Los artifacts vencen al día. En la primera ejecución debe comprobarse que el
-límite de tamaño del GitLab del laboratorio admite cada imagen comprimida.
-Si rechaza una subida por tamaño, habrá que ajustar el transporte o solicitar
-un aumento del límite; no equivale a un fallo de construcción.
+Los reportes se conservan siete días mediante `artifacts: when: always`, incluso
+si falla el control. No se exportan imágenes a archivos ni se suben como artifacts.
+Cada imagen aprobada se publica independientemente; si otra falla, puede haber
+una entrega parcial en Docker Hub. El futuro deploy deberá esperar que todos
+los jobs terminen correctamente antes de desplegar el commit.
 
-Los diagnósticos anteriores eran manuales y permitían fallar. Los jobs actuales
-son automáticos y sus fallos bloquean el pipeline.
+## Variables de Docker Hub
+
+En GitLab, Settings > CI/CD > Variables, crear variables de tipo Variable:
+
+| Variable | Valor / finalidad | Protección |
+| --- | --- | --- |
+| `DOCKERHUB_USER_1` | `joaquinacosta` (cuenta de la Parte 1) | Protected |
+| `DOCKERHUB_TOKEN_1` | Token de esa cuenta con lectura y escritura | Masked y Protected |
+| `DOCKERHUB_USER_2` | `tminad` (cuenta de la Parte 1) | Protected |
+| `DOCKERHUB_TOKEN_2` | Token de esa cuenta con lectura y escritura | Masked y Protected |
+
+Desactivar expansión de referencias en los tokens. No pegarlos en archivos ni
+en conversaciones. Verificar que las cuentas y los repositorios sigan vigentes.
+La cuenta 1 publica `db-fintech-g14`, `web-fintech-g14`, `api-facturas-g14` y
+`api-transacciones-g14`; la cuenta 2, `api-clientes-g14`, `api-pagos-g14` y
+`api-tarjetas-g14`. El tag es el SHA completo del commit; no se modifica `latest`.
+
+Crear los tokens en la configuración de la cuenta de Docker Hub y pegarlos
+directamente en las variables. La autenticación usa `--password-stdin` y un
+directorio temporal fuera de los artifacts, eliminado al terminar el script.
+
+Para publicar desde `feat/tomi`, proteger específicamente esa rama antes de
+ejecutar un nuevo pipeline. Alternativamente publicar desde `main` protegida.
+No hace falta quitar la protección de los tokens para probar: las ramas no
+protegidas generan reportes pero omiten el push explícitamente.
 
 ## Cómo probar esta etapa
 
-1. Subir `.gitlab-ci.yml` y este documento en la rama de trabajo.
-2. Abrir el pipeline: debe aparecer `validar-compose` y después siete jobs
-   `construir`, uno por servicio. No requieren variables secretas.
-3. Comprobar que todos finalicen correctamente, incluida la subida de artifacts.
-4. Revisar los artifacts de cada build: imagen `.tar.gz`, archivo `.id` y
-   `.sha256`. El log debe mostrar el SHA del commit en el tag construido.
+1. Subir los cambios en una rama de trabajo. Abrir el nuevo pipeline, no usar
+   Retry sobre el anterior: ese ejecutaría la configuración vieja.
+2. Revisar `validar-compose` y los siete jobs `construir-escanear-publicar`.
+3. Abrir los artifacts: `reports/<servicio>/trivy.json`, `trivy.txt`, `gate.txt`
+   y datos del build. Si falla por críticos, revisar y corregir las dependencias
+   o bases detectadas; no desactivar el control para conseguir verde.
+4. Con variables configuradas y una rama protegida, verificar que cada job que
+   aprueba publique el tag del commit en su repositorio Docker Hub. Los archivos
+   `published-image.txt` y `published-digests.json` registran lo publicado.
+5. La prueba local `python -m unittest discover -s tests -p test_ci_image.py`
+   simula Docker para verificar que fallos de build, escaneo o control impidan el
+   push, y que una rama no protegida nunca publique. No sustituye la prueba real.
 
 Esta etapa todavía no demuestra cumplimiento completo del TP2. Quedan pendientes:
 
-1. SAST, escaneo de imágenes, revisión de Dockerfiles y linting, con reportes y
-   una política documentada para los hallazgos.
-2. Publicación de las imágenes aprobadas en Docker Hub.
+1. SAST, revisión de Dockerfiles y linting; análisis y corrección de hallazgos.
+2. Validar el nuevo flujo en GitLab y confirmar publicación real en Docker Hub.
 3. Preparación de EC2 y despliegue desde GitLab con secretos en variables CI/CD.
 4. Verificación HTTPS de web y cinco APIs y evidencias de una sesión de AWS.
 5. Documentación general y demo de hasta diez minutos.
 
 Referencia: [GitLab CI/CD YAML](https://docs.gitlab.com/ci/yaml/).
+Autenticación: [Docker Hub tokens](https://docs.docker.com/security/access-tokens/).
+Control: [Trivy convert](https://trivy.dev/docs/latest/references/configuration/cli/trivy_convert/).

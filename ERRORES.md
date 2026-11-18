@@ -585,3 +585,21 @@ lista numerada. Documentarlas evita que alguien pierda una hora persiguiendo alg
 **Si cambia la conclusión de una entrada existente**, actualizala en vez de agregar una nueva. Por
 ejemplo, la entrada 2 documenta la resolución que finalmente adoptamos, que no fue la que
 discutimos el primer día.
+
+## Parte 2: error 502 al subir imágenes como artifacts
+
+En el pipeline del commit `2460730f02d398dae06ef66f51b538a52048cff1`, las siete
+imágenes se construyeron correctamente. La subida de artifacts de `db` y
+`api-facturas` falló con `502 Bad Gateway` y terminó en `FATAL: invalid argument`.
+Los otros cinco servicios recibieron `201 Created`. Los reintentos individuales
+tampoco resolvieron el problema (el de facturas fue informado por el grupo).
+
+El fallo ocurrió al transferir archivos, después del build. Los logs no permiten
+atribuirlo con certeza a tamaño, timeout o configuración del servidor. La causa
+exacta del 502 sigue sin confirmarse; la decisión de transportar imágenes grandes
+mediante artifacts hizo depender el pipeline de esa transferencia.
+
+Se cambió el flujo para construir, escanear y publicar cada imagen en el mismo
+job, conservando solo reportes y trazabilidad como artifacts. No se reconstruye
+la imagen entre el escaneo y el push. La solución está implementada; falta
+confirmar su funcionamiento con un nuevo pipeline real.
