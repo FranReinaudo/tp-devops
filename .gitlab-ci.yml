@@ -1,17 +1,37 @@
 stages:
   - validacion
+  - build
 
-comprobacion:
-  stage: validacion
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+
+default:
   tags:
-    - devops-runner
-  script:
-    - echo "Hola"
+    - runner-without-dind
+  interruptible: true
 
-# Diagnostico temporal: ejecutar desde GitLab antes de definir el build del TP2.
-# No usa credenciales ni publica imagenes. Docker queda en la red del job.
-diagnostico-dind:
+validar-compose:
   stage: validacion
+  image: docker:27.5.1-cli
+  script:
+    # Valores ficticios para validar; no se levantan contenedores.
+    - |
+      export DOCKERHUB_USER_1=ci-validation DOCKERHUB_USER_2=ci-validation
+      export version_db="$CI_COMMIT_SHA" version_web="$CI_COMMIT_SHA"
+      export version_api_clientes="$CI_COMMIT_SHA" version_api_pagos="$CI_COMMIT_SHA"
+      export version_api_facturas="$CI_COMMIT_SHA" version_api_transacciones="$CI_COMMIT_SHA"
+      export version_api_tarjetas="$CI_COMMIT_SHA"
+      for service in db api-clientes api-pagos api-facturas api-transacciones api-tarjetas; do
+        cp "$service/env.example" "$service/.env"
+      done
+    - docker compose config --quiet
+
+# Daemon temporal en la red del job; configuracion probada en el laboratorio.
+.docker-build:
   image: docker:27.5.1-cli
   tags:
     - devops-runner
@@ -24,10 +44,7 @@ diagnostico-dind:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
     HEALTHCHECK_TCP_PORT: "2375"
-  when: manual
-  allow_failure: true
-  timeout: 5m
-  script:
+  before_script:
     - |
       attempts=0
       until docker info > /dev/null 2>&1; do
@@ -38,20 +55,27 @@ diagnostico-dind:
         fi
         sleep 2
       done
-    - docker version
-    - mkdir -p /tmp/probe-build
-    - printf 'FROM scratch\nLABEL purpose="tp2-runner-probe"\n' > /tmp/probe-build/Dockerfile
-    - docker build --tag tp2-runner-probe:test /tmp/probe-build
-    - docker image inspect tp2-runner-probe:test --format '{{.Id}}'
 
-diagnostico-sin-dind:
-  stage: validacion
-  image: alpine:3.21
-  tags:
-    - runner-without-dind
-  when: manual
-  allow_failure: true
-  timeout: 2m
+construir:
+  extends: .docker-build
+  stage: build
+  timeout: 30m
+  dependencies: []
+  parallel:
+    matrix:
+      - SERVICE: [db, web, api-clientes, api-pagos, api-facturas, api-transacciones, api-tarjetas]
   script:
-    - echo "Runner disponible para jobs de validacion y analisis"
-    - uname -s
+    - IMAGE="fintech-ci/${SERVICE}:${CI_COMMIT_SHA}"
+    - docker build --pull --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --tag "$IMAGE" "$SERVICE"
+    - mkdir -p images
+    - docker image inspect "$IMAGE" --format '{{.Id}}' > "images/${SERVICE}.id"
+    - docker save --output "images/${SERVICE}.tar" "$IMAGE"
+    - gzip "images/${SERVICE}.tar"
+    - sha256sum "images/${SERVICE}.tar.gz" > "images/${SERVICE}.sha256"
+  artifacts:
+    name: "image-${SERVICE}-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - images/${SERVICE}.tar.gz
+      - images/${SERVICE}.id
+      - images/${SERVICE}.sha256
+    expire_in: 1 day
