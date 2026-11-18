@@ -7,10 +7,15 @@ RUN go version -m /out/gosu && /out/gosu --version
 
 FROM mariadb:11.8.9-ubi9
 
+USER root
 COPY --from=gosu-build /out/gosu /usr/local/bin/gosu
-# Verificar el cambio de usuario que necesita el entrypoint de MariaDB.
+# gosu necesita root para probar el cambio de UID/grupos durante el build.
 RUN gosu --version && \
     test "$(gosu mysql id -u)" = "$(id -u mysql)" && \
     gosu mysql mariadbd --version
 
 COPY init-scripts/ /docker-entrypoint-initdb.d/
+
+# Restaurar el usuario de ejecucion de la imagen oficial UBI.
+USER mysql
+RUN test "$(id -u)" = "$(id -u mysql)" && mariadbd --version

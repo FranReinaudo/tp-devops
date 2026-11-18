@@ -586,6 +586,19 @@ lista numerada. Documentarlas evita que alguien pierda una hora persiguiendo alg
 ejemplo, la entrada 2 documenta la resolución que finalmente adoptamos, que no fue la que
 discutimos el primer día.
 
+## Parte 2: prueba de gosu sin privilegios durante el build
+
+Al recompilar gosu con Go actualizado, la compilación terminó correctamente
+(el log confirmó gosu 1.19 con Go 1.26.11), pero la prueba `gosu mysql id -u`
+falló con `error: failed switching to 'mysql': operation not permitted`.
+
+La imagen oficial MariaDB UBI hereda `USER mysql`. La comprobación agregada
+intentaba cambiar UID/grupos desde un usuario sin los privilegios necesarios.
+No fue un error de compilación ni un rechazo de Trivy: el build no llegó al
+escaneo. Se agrega `USER root` para la comprobación durante la construcción y
+se restaura `USER mysql` al final. Una comprobación adicional valida el UID final
+y la ejecución de `mariadbd --version`. Falta verificar el nuevo build en CI.
+
 ## Parte 2: error 502 al subir imágenes como artifacts
 
 En el pipeline del commit `2460730f02d398dae06ef66f51b538a52048cff1`, las siete
