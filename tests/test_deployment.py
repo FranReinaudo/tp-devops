@@ -119,12 +119,17 @@ class DeploymentTests(unittest.TestCase):
                 https.update(FromPort=8443, ToPort=8443)
                 create_ec2.main()
                 create_ec2.main()
+                # Agregar acceso del runner al mismo estado no debe crear otra EC2.
+                argv.extend(["--runner-ssh-cidr", "1.1.1.1/32"])
+                create_ec2.main()
             self.assertEqual(sum(call[:2] == ("ec2", "run-instances") for call in calls), 1)
             self.assertEqual(sum(call[:2] == ("ec2", "create-security-group") for call in calls), 1)
             state = json.loads(state_file.read_text())
             self.assertEqual(state["instance_id"], "i-test")
             self.assertEqual(state["public_ip"], "203.0.113.10")
             self.assertEqual({rule["FromPort"] for rule in state["ingress"]}, {22, 443})
+            self.assertEqual({source["CidrIp"] for rule in state["ingress"] if rule["FromPort"] == 22
+                              for source in rule["IpRanges"]}, {"8.8.8.8/32", "1.1.1.1/32"})
             self.assertEqual(sum(call[:2] == ("ec2", "revoke-security-group-ingress") for call in calls), 1)
 
     def test_migration_preserves_8443_when_opening_443_fails(self):
@@ -146,6 +151,12 @@ class DeploymentTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "reglas adicionales"):
                 create_ec2.configure_ingress(SimpleNamespace(ssh_cidr="8.8.8.8/32"), "sg-test")
         self.assertEqual(mocked.call_count, 1)
+
+    def test_ssh_rejects_public_networks_and_private_addresses(self):
+        for cidr in ("0.0.0.0/0", "8.8.8.0/24", "10.0.0.1/32", "127.0.0.1/32", "::/0"):
+            with self.subTest(cidr=cidr), self.assertRaises(ValueError):
+                create_ec2.public_ssh_cidr(cidr)
+        self.assertEqual(create_ec2.public_ssh_cidr("1.1.1.1/32"), "1.1.1.1/32")
 
 
 if __name__ == "__main__":

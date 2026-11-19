@@ -23,6 +23,31 @@ pipelines viejas para desplegar salvo rollback deliberado.
 
 ## Variables a configurar en el siguiente paso
 
+### Antes de crear la EC2: acceso del runner
+
+1. Subir los cambios y ejecutar manualmente `diagnostico-red-runner` (boton Play).
+   Usa el mismo tag `runner-without-dind` que el deploy y no necesita AWS.
+2. Guardar la linea `RUNNER_SSH_CIDR=.../32` y el ID del runner. La IP observada
+   por HTTPS sin proxy no garantiza salida SSH ni IP estatica; si hay NAT con
+   varias salidas, confirmar las IP con el administrador del runner.
+3. Preparar AWS CLI y las credenciales temporales localmente. Confirmar sesion,
+   region, subred publica y key pair de esa sesion antes de crear recursos.
+4. Ejecutar `create_ec2.py` con `--ssh-cidr IP_PC/32` y
+   `--runner-ssh-cidr IP_RUNNER/32`, ademas de region, subnet y key name.
+   Los valores `IP_PC` e `IP_RUNNER` son marcadores, no direcciones reales.
+   El argumento del runner se puede repetir para varias salidas verificadas.
+5. Usar el mismo `--state` al reintentar o agregar una IP de runner a la misma
+   instancia. Solo usar otro estado para una nueva instancia/sesion deliberada.
+   Quitar/cambiar una IP previamente autorizada exige revisar la regla anterior:
+   el script rechaza reglas adicionales en lugar de borrarlas automaticamente.
+
+El script mantiene HTTPS 443 publico y SSH 22 solo para las IPv4 `/32`
+indicadas; no abre 80 ni los puertos de las APIs o DB. Agregar acceso de runner
+a un estado existente no crea otra instancia. No ejecutar `deploy.py` local
+despues de crear: el despliegue de Parte 2 lo hara GitLab.
+
+Referencia: [reglas de Security Groups de AWS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-rules-reference.html).
+
 Todas deben estar protegidas. Los tokens deben estar enmascarados, sin expansion.
 Los archivos multilinea pueden no admitir Masked: nunca imprimirlos en el log
 ni habilitar CI_DEBUG_TRACE. Las variables deben estar disponibles para el

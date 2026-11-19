@@ -16,6 +16,16 @@ default:
     - runner-without-dind
   interruptible: true
 
+diagnostico-red-runner:
+  stage: validacion
+  image: python:3.12-slim
+  dependencies: []
+  needs: []
+  when: manual
+  allow_failure: true
+  script:
+    - python ci/runner_ip.py
+
 validar-compose:
   stage: validacion
   image: docker:27.5.1-cli
@@ -103,9 +113,12 @@ lint:
         > reports/controles/lint/policy-tests.txt 2>&1 || status=1
       python -m unittest discover -s tests -p test_ci_deploy.py \
         > reports/controles/lint/deploy-tests.txt 2>&1 || status=1
+      python -m unittest discover -s tests -p test_deployment.py \
+        > reports/controles/lint/ec2-tests.txt 2>&1 || status=1
       cat reports/controles/lint/yamllint.txt reports/controles/lint/ruff.json reports/controles/lint/shell.txt
       cat reports/controles/lint/policy-tests.txt
       cat reports/controles/lint/deploy-tests.txt
+      cat reports/controles/lint/ec2-tests.txt
       exit "$status"
 
 # Daemon temporal en la red del job; configuracion probada en el laboratorio.

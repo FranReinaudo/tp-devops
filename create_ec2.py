@@ -29,9 +29,19 @@ def save(path, state):
     temporary.replace(path)
 
 
+def public_ssh_cidr(value):
+    """Solo una IPv4 publica por regla SSH; nunca una red abierta."""
+    cidr = ipaddress.IPv4Network(value, strict=True)
+    if cidr.prefixlen != 32 or not cidr.network_address.is_global:
+        raise ValueError("SSH requiere una IPv4 publica con /32")
+    return str(cidr)
+
+
 def configure_ingress(args, group_id):
     """Configura SSH y HTTPS; migra la antigua regla publica 8443 a 443."""
     expected = {("tcp", 22, 22, args.ssh_cidr), ("tcp", 443, 443, "0.0.0.0/0")}
+    expected.update(("tcp", 22, 22, public_ssh_cidr(cidr))
+                    for cidr in getattr(args, "runner_ssh_cidr", []))
     legacy = ("tcp", 8443, 8443, "0.0.0.0/0")
 
     def inspect():
@@ -70,7 +80,7 @@ def configure_ingress(args, group_id):
         change("revoke-security-group-ingress", legacy)
         group, actual = inspect()
     if actual != expected:
-        raise RuntimeError("El Security Group tiene reglas diferentes a las dos esperadas.")
+        raise RuntimeError("El Security Group tiene reglas diferentes a las esperadas.")
     return group
 
 
@@ -81,17 +91,17 @@ def main():
     parser.add_argument("--subnet-id", required=True, help="Subred publica existente")
     parser.add_argument("--key-name", required=True, help="Key pair existente en AWS")
     parser.add_argument("--ssh-cidr", required=True, help="Tu IP publica/32")
+    parser.add_argument("--runner-ssh-cidr", action="append", default=[],
+                        help="IP publica/32 de salida del runner; repetible si hay varias verificadas")
     parser.add_argument("--ami-id", help="AMI oficial Ubuntu 26.04; si se omite se busca")
     parser.add_argument("--state", type=Path, default=ROOT / ".local/aws-ec2.json",
                         help="Estado local para reanudar sin duplicar instancias")
     args = parser.parse_args()
     try:
-        cidr = ipaddress.IPv4Network(args.ssh_cidr, strict=True)
-    except ValueError:
-        parser.error("--ssh-cidr debe ser una IPv4 valida con /32.")
-    if cidr.prefixlen != 32 or not cidr.network_address.is_global:
-        parser.error("SSH requiere tu IP publica con /32, no 0.0.0.0/0.")
-    args.ssh_cidr = str(cidr)
+        args.ssh_cidr = public_ssh_cidr(args.ssh_cidr)
+        args.runner_ssh_cidr = sorted({public_ssh_cidr(value) for value in args.runner_ssh_cidr})
+    except ValueError as error:
+        parser.error(str(error))
     if not shutil.which("aws"):
         raise RuntimeError("Instalar AWS CLI v2 y agregar aws al PATH.")
     args.state = args.state.expanduser().resolve()
@@ -100,9 +110,13 @@ def main():
     settings = {"account": identity["Account"], "region": args.region,
                 "subnet_id": args.subnet_id, "key_name": args.key_name,
                 "ssh_cidr": args.ssh_cidr, "requested_ami": args.ami_id}
+    if args.runner_ssh_cidr:
+        settings["runner_ssh_cidr"] = args.runner_ssh_cidr
     if args.state.exists():
         state = json.loads(args.state.read_text(encoding="utf-8"))
-        if state["settings"] != settings:
+        previous = {key: value for key, value in state["settings"].items() if key != "runner_ssh_cidr"}
+        current = {key: value for key, value in settings.items() if key != "runner_ssh_cidr"}
+        if previous != current:
             raise RuntimeError("Parametros distintos del estado guardado. Usar otro --state para una nueva EC2.")
     else:
         state = {"settings": settings, "token": str(uuid.uuid4())}
@@ -150,6 +164,8 @@ def main():
         save(args.state, state)
     group_id = state["security_group_id"]
     group = configure_ingress(args, group_id)
+    state["settings"] = settings
+    save(args.state, state)
     if "instance_id" not in state:
         print("Creando una t3.medium con IP publica y disco gp3 de 20 GiB...", flush=True)
         disk = [{"DeviceName": state["root_device"], "Ebs": {
@@ -180,7 +196,9 @@ def main():
     save(args.state, state)
     print(f"EC2 lista: {instance_id}; IP: {ip}; SG: {group_id}")
     print(f"Estado y reglas: {args.state}")
-    print(f'Proximo paso: python deploy.py {ip} "RUTA_A_TU_CLAVE.pem"')
+    print(f"Para CI: configurar EC2_HOST={ip}, SSH_PRIVATE_KEY y SSH_KNOWN_HOSTS en GitLab.")
+    if not args.runner_ssh_cidr:
+        print("No se habilito SSH del runner. Este modo solo permite el acceso desde --ssh-cidr.")
 
 
 if __name__ == "__main__":
