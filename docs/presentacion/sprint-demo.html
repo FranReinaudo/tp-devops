@@ -85,9 +85,6 @@ html.draft .bar.planned .fill .b, html.draft .bar.planned .fill .v{background:tr
 html.draft .ctl-row.todo{opacity:.62}
 html.draft .ctl-row.todo .where-cell .where{display:none}
 
-/* HUD */
-#hud{position:absolute;left:72px;right:72px;bottom:20px;display:flex;justify-content:space-between;font-size:13px;color:var(--faint);letter-spacing:.04em;pointer-events:none;z-index:5}
-#hud.hidden{display:none}
 
 /* ---------- 1 · portada ---------- */
 #s1{padding-top:110px}
@@ -350,8 +347,7 @@ html.print *,html.print *::before,html.print *::after{animation:none!important;t
 html.print [data-step]{opacity:1;transform:none}
 html.print .bar .fill{transform:scaleX(1)}
 html.print .pkt{display:none}
-html.print #hud,html.print #notesOverlay{display:none}
-html.print .pfoot{position:absolute;left:72px;right:72px;bottom:20px;display:flex;justify-content:space-between;font-size:13px;color:var(--faint)}
+html.print #notesOverlay{display:none}
 </style>
 </head>
 <body>
@@ -418,12 +414,12 @@ Buenas tardes, somos el Grupo 14. En este sprint dejamos de desplegar FinTech No
 </section>
 
 <!-- ================= 2 · MEJORAS ================= -->
-<section class="slide" id="s2" data-title="Mejoras de la Parte 1">
-  <div class="kicker">Qué cambió desde la Parte 1</div>
-  <h2>El pipeline resolvió cinco debilidades que habíamos identificado en la Parte 1</h2>
+<section class="slide" id="s2" data-title="Mejoras de la entrega anterior">
+  <div class="kicker">Qué cambió desde la entrega anterior</div>
+  <h2>El pipeline resolvió cinco debilidades que habíamos identificado en la entrega anterior</h2>
   <div class="body">
     <div class="ba">
-      <span></span><span class="ba-h">Parte 1</span><span></span><span class="ba-h new">Parte 2</span>
+      <span></span><span class="ba-h">Antes</span><span></span><span class="ba-h new">Ahora</span>
       <div class="ba-k" data-enter style="--i:1"><span class="circle"><svg class="ic"><use href="#i-rocket"/></svg></span>Despliegue</div>
       <div class="ba-old" data-enter style="--i:1">Desde una computadora personal</div>
       <svg class="ic ba-arrow" data-enter style="--i:1"><use href="#i-arrow"/></svg>
@@ -450,16 +446,16 @@ Buenas tardes, somos el Grupo 14. En este sprint dejamos de desplegar FinTech No
       <div class="ba-new" data-enter style="--i:5"><svg class="ic"><use href="#i-check"/></svg>Multietapa en 6 de 6</div>
     </div>
   </div>
-  <div class="notes" data-speaker="Constantino Bottero" data-from="0:15" data-to="1:15">IDEA: Resolvimos las debilidades que nosotros mismos señalamos en la entrega anterior.
+  <div class="notes" data-speaker="Constantino Bottero" data-from="0:15" data-to="1:20">IDEA: Resolvimos las debilidades que nosotros mismos señalamos en la entrega anterior.
 
 En la entrega anterior nosotros mismos señalamos cinco debilidades, y este sprint las resolvimos.
 Primero, el despliegue dependía de la computadora de un integrante; hoy lo hace el pipeline ante cada cambio.
 Segundo, reutilizábamos el mismo número de versión, así que no sabíamos con certeza qué estaba corriendo. Ahora cada imagen lleva el identificador del commit que la generó.
 Tercero, el análisis de seguridad lo corrimos a mano, una sola vez. Ahora corre siempre y, si encuentra algo crítico, la imagen no se publica.
 Cuarto, las credenciales estaban en las máquinas de cada uno; ahora están protegidas en GitLab.
-Y quinto, por la devolución de la cátedra, todas las APIs usan construcción multietapa, así la imagen final lleva solo lo necesario para ejecutarse. Clientes quedó un 7 % más liviana y Pagos un 3 %.
+Y quinto, atendimos lo que se nos pidió en la revisión de la entrega anterior: todas las APIs usan construcción multietapa, así la imagen final lleva solo lo necesario para ejecutarse. Clientes quedó un 7 % más liviana y Pagos un 3 %.
 
-[Si vamos atrasados: Leer solo las cinco filas de la columna Parte 2, sin el antes.]</div>
+[Si vamos atrasados: Leer solo las cinco filas de la columna Ahora.]</div>
 </section>
 
 <!-- ================= 3 · VALOR ================= -->
@@ -474,13 +470,13 @@ Y quinto, por la devolución de la cátedra, todas las APIs usan construcción m
     </div>
     <div class="banner" data-enter style="--i:4"><span class="circle"><svg class="ic"><use href="#i-shield"/></svg></span><span>En AWS se despliegan <b>exactamente las imágenes que se analizaron</b>, identificadas por su huella.</span></div>
   </div>
-  <div class="notes" data-speaker="Constantino Bottero" data-from="1:15" data-to="2:10">IDEA: Nada llega a producción sin haber sido revisado, y lo que llega es exactamente lo revisado.
+  <div class="notes" data-speaker="Constantino Bottero" data-from="1:20" data-to="2:10">IDEA: Nada llega a producción sin haber sido revisado, y lo que llega es exactamente lo revisado.
 
 ¿Qué gana FinTech Nova con esto?
 Primero, nadie ejecuta comandos para desplegar. Eliminamos el error humano y la dependencia de que una persona en particular esté disponible.
 Segundo, cada cambio dispara doce trabajos automáticos: validación, controles de seguridad, construcción de las siete imágenes y despliegue.
 Tercero, desde que alguien sube un cambio hasta que la aplicación está verificada en AWS pasan unos quince minutos. Y lo que llega a AWS es exactamente lo que se analizó, porque el despliegue elige cada imagen por su huella única.
-Lo único que sigue siendo manual es preparar la instancia al comienzo de cada sesión del laboratorio de AWS, que la renueva cada dos horas.
+Lo único que sigue siendo manual es preparar la instancia al comienzo de cada sesión del entorno de AWS, que se renueva cada dos horas.
 Joaquín les muestra cómo está armado el pipeline.
 
 [Si vamos atrasados: Decir los tres números y la frase de la huella; saltear lo de la sesión de AWS.]</div>
@@ -494,7 +490,7 @@ Joaquín les muestra cómo está armado el pipeline.
     <div class="g-legend"><span><i style="background:var(--c1)"></i>Construcción</span><span><i style="background:var(--c2)"></i>Escaneo</span><span><i style="background:var(--c3)"></i>Publicación</span></div>
     <div id="gantt"></div>
   </div>
-  <div class="notes" data-speaker="Joaquín Acosta" data-from="2:10" data-to="3:05">IDEA: Las siete imágenes corren en paralelo: eso es lo que más tiempo ahorra.
+  <div class="notes" data-speaker="Joaquín Acosta" data-from="2:10" data-to="3:10">IDEA: Las siete imágenes corren en paralelo: eso es lo que más tiempo ahorra.
 
 Así recorre el pipeline un cambio, de izquierda a derecha en el tiempo.
 [CLIC] Primero se valida la configuración y corren en paralelo tres controles: código, Dockerfiles y configuración. Los ejecuta un runner liviano, porque no necesitan construir imágenes. Si cualquiera falla, no se construye nada.
@@ -512,7 +508,7 @@ Así recorre el pipeline un cambio, de izquierda a derecha en el tiempo.
   <div class="body">
     <div class="reg">
       <div class="card down" data-enter style="--i:1">
-        <div class="card-h"><span class="circle red"><svg class="ic"><use href="#i-server"/></svg></span>GitLab del laboratorio</div>
+        <div class="card-h"><span class="circle red"><svg class="ic"><use href="#i-server"/></svg></span>GitLab interno</div>
         <span class="status bad">Fuera de servicio</span>
         <ul>
           <li><svg class="ic" style="color:var(--danger)"><use href="#i-x"/></svg>Dos días sin servicio durante el sprint</li>
@@ -524,20 +520,20 @@ Así recorre el pipeline un cambio, de izquierda a derecha en el tiempo.
         <div class="card-h"><span class="circle"><svg class="ic"><use href="#i-cloud"/></svg></span>Docker Hub</div>
         <span class="status ok">Disponible</span>
         <ul>
-          <li><svg class="ic" style="color:var(--primary)"><use href="#i-check"/></svg>Independiente del laboratorio</li>
+          <li><svg class="ic" style="color:var(--primary)"><use href="#i-check"/></svg>No depende del GitLab interno</li>
           <li><svg class="ic" style="color:var(--primary)"><use href="#i-check"/></svg>La instancia en AWS lo alcanza directamente</li>
         </ul>
       </div>
     </div>
     <div class="trade" data-step="2">
-      <span class="pill ok"><svg class="ic"><use href="#i-handshake"/></svg>Acordado con la cátedra para desplegar en AWS</span>
+      <span class="pill ok"><svg class="ic"><use href="#i-handshake"/></svg>Cambio aprobado para el despliegue en AWS</span>
       <span class="pill warn"><svg class="ic"><use href="#i-alert"/></svg>Contrapartida: dependemos de un proveedor externo y de sus límites de descarga</span>
     </div>
   </div>
-  <div class="notes" data-speaker="Joaquín Acosta" data-from="3:05" data-to="3:45">IDEA: Elegimos un registro que no dependa de un servidor que se cae.
+  <div class="notes" data-speaker="Joaquín Acosta" data-from="3:10" data-to="3:50">IDEA: Elegimos un registro que no dependa de un servidor que se cae.
 
-Una decisión de este sprint. El enunciado pedía publicar en el GitLab del laboratorio, pero ese servidor estuvo dos días fuera de servicio y su registro de imágenes no estaba habilitado para nuestro proyecto. Si el despliegue depende de eso, cada caída frena las entregas.
-[CLIC] Lo consultamos con la cátedra y acordamos usar Docker Hub, que es independiente del laboratorio y al que la instancia en AWS llega directamente.
+Una decisión de este sprint. El plan era publicar en el GitLab interno, pero ese servidor estuvo dos días fuera de servicio y su registro de imágenes no estaba habilitado para nuestro proyecto. Si el despliegue depende de eso, cada caída frena las entregas.
+[CLIC] Lo planteamos, se aprobó el cambio y pasamos a Docker Hub, que no depende de esa infraestructura y al que la instancia en AWS llega directamente.
 [CLIC] La contrapartida es depender de un proveedor externo y de sus límites de descarga. Lo aceptamos a conciencia.
 
 [Si vamos atrasados: Decir el motivo (dos días caído) y la contrapartida.]</div>
@@ -579,7 +575,7 @@ Una decisión de este sprint. El enunciado pedía publicar en el GitLab del labo
       <div class="xmark" style="left:698px;top:330px" data-step="2"><svg class="ic"><use href="#i-x"/></svg></div>
     </div>
   </div>
-  <div class="notes" data-speaker="Joaquín Acosta" data-from="3:45" data-to="4:20">IDEA: Las credenciales solo llegan a la rama protegida, y la instancia solo puede leer.
+  <div class="notes" data-speaker="Joaquín Acosta" data-from="3:50" data-to="4:25">IDEA: Las credenciales solo llegan a la rama protegida, y la instancia solo puede leer.
 
 Ninguna credencial está en el repositorio ni en el pipeline. Son variables protegidas de GitLab, y los tokens además están enmascarados, así que no aparecen en los registros.
 [CLIC] Para publicar se usa un token de escritura. Para desplegar, la instancia recibe uno de solo lectura y una llave de acceso remoto, que solo se acepta desde dos direcciones autorizadas.
@@ -602,7 +598,7 @@ Tomás sigue con seguridad.
     </div>
     <div class="ctl-foot" data-enter style="--i:5"><svg class="ic"><use href="#i-file"/></svg>Los reportes quedan descargables siete días, aunque el control falle.</div>
   </div>
-  <div class="notes" data-speaker="Tomás Mina" data-from="4:20" data-to="4:50">IDEA: Cuatro controles automáticos, cada uno con un rol claro.
+  <div class="notes" data-speaker="Tomás Mina" data-from="4:25" data-to="4:50">IDEA: Cuatro controles automáticos, cada uno con un rol claro.
 
 Cada cambio pasa por cuatro controles automáticos.
 Antes de construir, Semgrep busca fallas de seguridad en el código, Hadolint revisa los Dockerfiles en busca de errores y malas prácticas, y yamllint y Ruff validan que la configuración y los scripts estén bien escritos.
@@ -651,7 +647,7 @@ Los reportes quedan descargables siete días, aunque el control falle.
       <div class="lane" data-step="3"><div class="sev" style="background:var(--accent-soft)"><span class="circle amber"><svg class="ic"><use href="#i-alert"/></svg></span>Caso real: sin parche</div><svg class="ic arr"><use href="#i-arrow"/></svg><div class="dec exc"><svg class="ic" style="color:var(--accent)"><use href="#i-layers"/></svg><span><b>Cambiamos la imagen base</b> en Pagos y Tarjetas</span></div></div>
     </div>
   </div>
-  <div class="notes" data-speaker="Tomás Mina" data-from="5:35" data-to="6:20">IDEA: Lo crítico corta siempre, incluso sin parche; lo menor se informa.
+  <div class="notes" data-speaker="Tomás Mina" data-from="5:35" data-to="6:25">IDEA: Lo crítico corta siempre, incluso sin parche; lo menor se informa.
 
 Todo esto responde a una política deliberadamente estricta.
 [CLIC] Si falla un control previo, no se construye ninguna imagen; ya nos pasó con el control de código. Si una imagen tiene una vulnerabilidad crítica, no se publica, tenga parche o no. Y si el análisis falla, también se corta.
@@ -698,7 +694,7 @@ Francisco cierra.
       </div>
     </div>
   </div>
-  <div class="notes" data-speaker="Francisco Reinaudo" data-from="6:20" data-to="7:10">IDEA: Un servicio caído no tira el resto; la instancia única sí, y eso es lo que falta resolver.
+  <div class="notes" data-speaker="Francisco Reinaudo" data-from="6:25" data-to="7:15">IDEA: Un servicio caído no tira el resto; la instancia única sí, y eso es lo que falta resolver.
 
 ¿Qué pasa si algo falla? Todo el tráfico entra por una única puerta segura, que lo reparte entre las cinco APIs.
 [CLIC] Si Pagos deja de responder, el resto de la aplicación sigue atendiendo.
@@ -740,7 +736,7 @@ Francisco cierra.
       </div>
     </div>
   </div>
-  <div class="notes" data-speaker="Francisco Reinaudo" data-from="7:10" data-to="7:50">IDEA: Un problema de tiempo nos llevó a la decisión técnica más importante del sprint.
+  <div class="notes" data-speaker="Francisco Reinaudo" data-from="7:15" data-to="7:55">IDEA: Un problema de tiempo nos llevó a la decisión técnica más importante del sprint.
 
 Un error que nos enseñó mucho. Al principio, cada imagen pasaba por tres trabajos separados y viajaba de uno a otro como archivo del pipeline. Con las livianas funcionaba, pero Facturas y la base de datos son tan grandes que la transferencia se cortaba por tiempo, aunque se hubieran construido bien.
 [CLIC] Ahí tomamos la decisión técnica más importante del sprint: un único trabajo por imagen. La imagen ya no viaja, solo los reportes, y además garantizamos que se publica exactamente lo que se escaneó. Cedimos algo de detalle por etapa en GitLab.
@@ -774,7 +770,7 @@ Un error que nos enseñó mucho. Al principio, cada imagen pasaba por tres traba
       </div>
     </div>
   </div>
-  <div class="notes" data-speaker="Francisco Reinaudo" data-from="7:50" data-to="8:20">IDEA: Camino automático y verificado; el próximo riesgo es la instancia única.
+  <div class="notes" data-speaker="Francisco Reinaudo" data-from="7:55" data-to="8:25">IDEA: Camino automático y verificado; el próximo riesgo es la instancia única.
 
 En resumen, hoy cada cambio llega a AWS en unos quince minutos, sin intervención manual y con controles que frenan lo crítico. El próximo sprint apunta al riesgo principal que queda, la instancia única: alertas, respaldo diario de la base, una segunda instancia y volver solos a la versión anterior si un despliegue falla.
 [CLIC] Muchas gracias. Quedamos atentos a sus preguntas.
@@ -798,11 +794,10 @@ En resumen, hoy cada cambio llega a AWS en unos quince minutos, sin intervenció
     <circle r="5" fill="var(--text)" class="pkt"><animateMotion dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1"><mpath href="#motifPath2"/></animateMotion></circle>
   </svg>
   <div class="team"><span class="g">GRUPO 14</span><span><b>Joaquín</b> Acosta</span><span><b>Constantino</b> Bottero</span><span><b>Tomás</b> Mina</span><span><b>Francisco</b> Reinaudo</span></div>
-  <div class="notes" data-speaker="Todo el grupo" data-from="8:20" data-to="—">Slide de consultas: queda en pantalla durante el intercambio. Cualquier integrante puede responder sobre el pipeline o la arquitectura.
+  <div class="notes" data-speaker="Todo el grupo" data-from="8:25" data-to="—">Slide de consultas: queda en pantalla durante el intercambio. Cualquier integrante puede responder sobre el pipeline o la arquitectura.
 Datos a mano: pipeline aprobado de punta a punta en 15 minutos, 12 trabajos automáticos. Primera ejecución con controles: cortó el de código y las siete imágenes quedaron sin construir. 14 críticas corregidas sin excepciones. La instancia descarga con un token de solo lectura. El acceso remoto solo se acepta desde dos direcciones. Ver GUION.md, sección Preguntas.</div>
 </section>
 
-<div id="hud"><span>FinTech Nova · Grupo 14 · Sprint Demo</span><span id="hudNum"></span></div>
 </div>
 </div>
 
@@ -941,8 +936,6 @@ function render(entered){
   $$('[data-step]', s).forEach(e => e.classList.toggle('on', +e.dataset.step <= step));
   for (let k=1;k<=6;k++) s.classList.toggle('st-'+k, step >= k);
   if (entered) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); countUp(s); }
-  $('#hud').classList.toggle('hidden', cur === 0 || cur === total-1);
-  $('#hudNum').textContent = (cur+1) + ' / ' + total;
   history.replaceState(null, '', '#' + (cur+1) + (step ? '.' + step : ''));
   updateNotes(); updatePresenter();
 }
@@ -1037,7 +1030,7 @@ if (isPrint) {
   slides.forEach((s,i) => { s.classList.add('active'); for (let k=1;k<=6;k++) s.classList.add('st-'+k);
     if (s.id === 's10') { for (let k=1;k<=6;k++) s.classList.remove('st-'+k); s.classList.add('st-1','st-2','st-3'); }
     $$('[data-step]', s).forEach(e => e.classList.add('on'));
-    if (i && i < total-1) s.insertAdjacentHTML('beforeend', `<div class="pfoot"><span>FinTech Nova · Grupo 14 · Sprint Demo</span><span>${i+1} / ${total}</span></div>`); });
+  });
   $$('.count').forEach(el => el.textContent = fmt(+el.dataset.to));
   $$('.val[data-fmt="usd"]').forEach(el => { const v = get(el.dataset.key); if (v != null) el.textContent = fmt(v); });
 } else {

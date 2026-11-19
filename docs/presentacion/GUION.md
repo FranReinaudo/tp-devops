@@ -1,6 +1,6 @@
 # Guion de la Sprint Demo · Grupo 14
 
-Exposición de **8:20 minutos** medida a 138 palabras por minuto, con una pausa de un segundo por clic. Con nervios se suele hablar más lento: a 120 palabras por minuto dura unas 9:30 y sigue entrando. El máximo es 10:00 y cada minuto de exceso baja la nota grupal: **no agregar texto**, el margen es para pausas y transiciones.
+Exposición de **8:25 minutos** medida a 138 palabras por minuto, con una pausa de un segundo por clic. Con nervios se suele hablar más lento: a 120 palabras por minuto dura unas 9:30 y sigue entrando. El máximo es 10:00 y cada minuto de exceso baja la nota grupal: **no agregar texto**, el margen es para pausas y transiciones.
 
 El mismo texto está en las notas de `sprint-demo.html` (tecla **P**: vista del orador con cronómetro). Si se cambia algo acá, cambiarlo también allá.
 
@@ -8,12 +8,12 @@ El mismo texto está en las notas de `sprint-demo.html` (tecla **P**: vista del 
 
 | Integrante | Slides | Ventana | Palabras | Duración |
 | --- | --- | --- | ---: | ---: |
-| Constantino Bottero | 1–3 | 0:00 – 2:10 | 294 | 2:07 |
-| Joaquín Acosta | 4–6 | 2:10 – 4:20 | 287 | 2:12 |
-| Tomás Mina | 7–9 | 4:20 – 6:20 | 266 | 1:59 |
-| Francisco Reinaudo | 10–12 | 6:20 – 8:20 | 260 | 1:59 |
+| Constantino Bottero | 1–3 | 0:00 – 2:10 | 301 | 2:10 |
+| Joaquín Acosta | 4–6 | 2:10 – 4:25 | 288 | 2:13 |
+| Tomás Mina | 7–9 | 4:25 – 6:25 | 266 | 1:59 |
+| Francisco Reinaudo | 10–12 | 6:25 – 8:25 | 260 | 1:59 |
 
-**Puntos de control al ensayar:** si al terminar la slide 3 el cronómetro pasa de 2:25, o al terminar la 6 pasa de 4:35, o al terminar la 9 pasa de 6:35, el siguiente orador usa las versiones cortas («Si vamos atrasados»).
+**Puntos de control al ensayar:** si al terminar la slide 3 el cronómetro pasa de 2:25, o al terminar la 6 pasa de 4:40, o al terminar la 9 pasa de 6:40, el siguiente orador usa las versiones cortas («Si vamos atrasados»).
 
 ## Reglas de lenguaje (del enunciado)
 
@@ -46,9 +46,9 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Sin recorte: son 15 segundos.  
 *40 palabras · 17 s*
 
-### 2 · Mejoras de la Parte 1 — Constantino Bottero · 0:15 – 1:15
+### 2 · Mejoras de la entrega anterior — Constantino Bottero · 0:15 – 1:20
 
-*En pantalla:* Tabla Parte 1 → Parte 2. Las filas aparecen solas.  
+*En pantalla:* Tabla Antes → Ahora. Las filas aparecen solas.  
 *Idea que tiene que quedar:* **Resolvimos las debilidades que nosotros mismos señalamos en la entrega anterior.**
 
 > En la entrega anterior nosotros mismos señalamos cinco debilidades, y este sprint las resolvimos.
@@ -61,12 +61,12 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 >
 > Cuarto, las credenciales estaban en las máquinas de cada uno; ahora están protegidas en GitLab.
 >
-> Y quinto, por la devolución de la cátedra, todas las APIs usan construcción multietapa, así la imagen final lleva solo lo necesario para ejecutarse. Clientes quedó un 7 % más liviana y Pagos un 3 %.
+> Y quinto, atendimos lo que se nos pidió en la revisión de la entrega anterior: todas las APIs usan construcción multietapa, así la imagen final lleva solo lo necesario para ejecutarse. Clientes quedó un 7 % más liviana y Pagos un 3 %.
 
-*Si vamos atrasados:* Leer solo las cinco filas de la columna Parte 2, sin el antes.  
-*135 palabras · 59 s*
+*Si vamos atrasados:* Leer solo las cinco filas de la columna Ahora.  
+*142 palabras · 62 s*
 
-### 3 · Valor para el negocio — Constantino Bottero · 1:15 – 2:10
+### 3 · Valor para el negocio — Constantino Bottero · 1:20 – 2:10
 
 *En pantalla:* Tres números grandes y el banner de huella. Sin clics.  
 *Idea que tiene que quedar:* **Nada llega a producción sin haber sido revisado, y lo que llega es exactamente lo revisado.**
@@ -79,14 +79,14 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 >
 > Tercero, desde que alguien sube un cambio hasta que la aplicación está verificada en AWS pasan unos quince minutos. Y lo que llega a AWS es exactamente lo que se analizó, porque el despliegue elige cada imagen por su huella única.
 >
-> Lo único que sigue siendo manual es preparar la instancia al comienzo de cada sesión del laboratorio de AWS, que la renueva cada dos horas.
+> Lo único que sigue siendo manual es preparar la instancia al comienzo de cada sesión del entorno de AWS, que se renueva cada dos horas.
 >
 > Joaquín les muestra cómo está armado el pipeline.
 
 *Si vamos atrasados:* Decir los tres números y la frase de la huella; saltear lo de la sesión de AWS.  
 *119 palabras · 52 s*
 
-### 4 · Pipeline en paralelo — Joaquín Acosta · 2:10 – 3:05
+### 4 · Pipeline en paralelo — Joaquín Acosta · 2:10 – 3:10
 
 *En pantalla:* Gráfico en el tiempo. Cuatro clics: controles, imágenes, despliegue y comparación con la ejecución en serie.  
 *Idea que tiene que quedar:* **Las siete imágenes corren en paralelo: eso es lo que más tiempo ahorra.**
@@ -104,21 +104,21 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Hacer los cuatro clics seguidos y decir solo la última frase.  
 *123 palabras · 57 s*
 
-### 5 · Decisión de registry — Joaquín Acosta · 3:05 – 3:45
+### 5 · Decisión de registry — Joaquín Acosta · 3:10 – 3:50
 
-*En pantalla:* GitLab del laboratorio caído. Clic: aparece Docker Hub. Clic: acuerdo y contrapartida.  
+*En pantalla:* GitLab interno caído. Clic: aparece Docker Hub. Clic: aprobación y contrapartida.  
 *Idea que tiene que quedar:* **Elegimos un registro que no dependa de un servidor que se cae.**
 
-> Una decisión de este sprint. El enunciado pedía publicar en el GitLab del laboratorio, pero ese servidor estuvo dos días fuera de servicio y su registro de imágenes no estaba habilitado para nuestro proyecto. Si el despliegue depende de eso, cada caída frena las entregas.
+> Una decisión de este sprint. El plan era publicar en el GitLab interno, pero ese servidor estuvo dos días fuera de servicio y su registro de imágenes no estaba habilitado para nuestro proyecto. Si el despliegue depende de eso, cada caída frena las entregas.
 >
-> **[CLIC]** Lo consultamos con la cátedra y acordamos usar Docker Hub, que es independiente del laboratorio y al que la instancia en AWS llega directamente.
+> **[CLIC]** Lo planteamos, se aprobó el cambio y pasamos a Docker Hub, que no depende de esa infraestructura y al que la instancia en AWS llega directamente.
 >
 > **[CLIC]** La contrapartida es depender de un proveedor externo y de sus límites de descarga. Lo aceptamos a conciencia.
 
 *Si vamos atrasados:* Decir el motivo (dos días caído) y la contrapartida.  
-*87 palabras · 40 s*
+*88 palabras · 40 s*
 
-### 6 · Credenciales — Joaquín Acosta · 3:45 – 4:20
+### 6 · Credenciales — Joaquín Acosta · 3:50 – 4:25
 
 *En pantalla:* Variables de GitLab y dos caminos. Clic: puntos animados y acceso restringido. Clic: rama no protegida bloqueada.  
 *Idea que tiene que quedar:* **Las credenciales solo llegan a la rama protegida, y la instancia solo puede leer.**
@@ -134,7 +134,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir solo la primera frase y la de solo lectura.  
 *77 palabras · 35 s*
 
-### 7 · Controles de seguridad — Tomás Mina · 4:20 – 4:50
+### 7 · Controles de seguridad — Tomás Mina · 4:25 – 4:50
 
 *En pantalla:* Cuatro filas, aparecen solas. Sin clics.  
 *Idea que tiene que quedar:* **Cuatro controles automáticos, cada uno con un rol claro.**
@@ -162,7 +162,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir seis de siete, catorce críticas, ejecución remota en Facturas y que se corrigieron todas.  
 *99 palabras · 44 s*
 
-### 9 · Política ante vulnerabilidades — Tomás Mina · 5:35 – 6:20
+### 9 · Política ante vulnerabilidades — Tomás Mina · 5:35 – 6:25
 
 *En pantalla:* Cinco carriles. Clic: los tres que cortan. Clic: advertencias. Clic: caso real sin parche.  
 *Idea que tiene que quedar:* **Lo crítico corta siempre, incluso sin parche; lo menor se informa.**
@@ -180,7 +180,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir la regla (crítica corta aunque no tenga parche) y el caso de Pagos y Tarjetas.  
 *102 palabras · 47 s*
 
-### 10 · Qué pasa si algo falla — Francisco Reinaudo · 6:20 – 7:10
+### 10 · Qué pasa si algo falla — Francisco Reinaudo · 6:25 – 7:15
 
 *En pantalla:* Arquitectura con tráfico animado. Cuatro clics: cae Pagos, se reinicia, falla el externo, cae la instancia.  
 *Idea que tiene que quedar:* **Un servicio caído no tira el resto; la instancia única sí, y eso es lo que falta resolver.**
@@ -198,7 +198,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Hacer los cuatro clics y decir solo la frase de la instancia y el costo.  
 *107 palabras · 51 s*
 
-### 11 · El error que más nos enseñó — Francisco Reinaudo · 7:10 – 7:50
+### 11 · El error que más nos enseñó — Francisco Reinaudo · 7:15 – 7:55
 
 *En pantalla:* Antes: la imagen viaja y se corta. Clic: aparece el después.  
 *Idea que tiene que quedar:* **Un problema de tiempo nos llevó a la decisión técnica más importante del sprint.**
@@ -210,7 +210,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir el problema en una frase y la decisión: un único trabajo por imagen.  
 *92 palabras · 41 s*
 
-### 12 · Cierre — Francisco Reinaudo · 7:50 – 8:20
+### 12 · Cierre — Francisco Reinaudo · 7:55 – 8:25
 
 *En pantalla:* Logrado y próximo sprint. Clic final: pasa a la slide de consultas.  
 *Idea que tiene que quedar:* **Camino automático y verificado; el próximo riesgo es la instancia única.**
@@ -222,7 +222,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir solo la primera oración y agradecer.  
 *61 palabras · 28 s*
 
-### 13 · Consultas — todo el grupo · desde 8:20
+### 13 · Consultas — todo el grupo · desde 8:25
 
 Queda en pantalla durante el intercambio de feedback (10 minutos aparte). Responde quien más sepa del tema, pero **todos deben poder responder cualquier pregunta**: la nota individual depende de eso.
 
@@ -243,7 +243,7 @@ La construcción y el análisis de las siete imágenes: corren a la vez, así qu
 Con nuestros supuestos (1.500 operaciones por hora, 40 dólares promedio, 2 % de comisión), unos 1.200 dólares por hora, más reclamos y pérdida de confianza. Hoy lo mitigan el reinicio automático, que un servicio caído no tire al resto y la verificación en cada despliegue. Falta monitoreo con alertas, respaldo de la base, una segunda instancia y volver solos a la versión anterior. (Slide 10)
 
 **¿Qué runners usan y por qué?**  
-Dos runners del laboratorio. Uno liviano, sin capacidad de construir imágenes, para la validación, los controles y el despliegue: no la necesitan. Y otro que sí puede construir imágenes, solo para los siete trabajos de imagen.
+Dos runners compartidos. Uno liviano, sin capacidad de construir imágenes, para la validación, los controles y el despliegue: no la necesitan. Y otro que sí puede construir imágenes, solo para los siete trabajos de imagen.
 
 **¿Cuál es la diferencia entre variable enmascarada y protegida?**  
 Enmascarada: su valor no aparece en los registros del pipeline. Protegida: solo se entrega a ramas protegidas. Nuestros tokens son las dos cosas; por eso protegimos la rama de trabajo, y una rama cualquiera no puede publicar ni desplegar.
@@ -254,11 +254,11 @@ Cada imagen se etiqueta con el identificador completo del commit que la generó;
 **¿Cómo se autentica la instancia contra Docker Hub?**  
 Con un token de solo lectura guardado como variable protegida y enmascarada. Los tokens de escritura nunca salen del pipeline. La sesión se borra al terminar, también si hay un error.
 
-**El laboratorio de AWS cambia instancia, IP y llaves cada dos horas. ¿Cómo lo resuelven?**  
+**El entorno de AWS que usamos cambia instancia, IP y llaves cada dos horas. ¿Cómo lo resuelven?**  
 Al iniciar cada sesión creamos la instancia con nuestro script, que abre solo HTTPS al público y el acceso remoto solo para nuestra dirección y la del runner. Después actualizamos en GitLab la dirección, la llave y la huella del servidor, y el pipeline despliega solo. Es el único paso manual, y está documentado. Los datos de la base no sobreviven a una sesión nueva: es una limitación del entorno.
 
 **¿Por qué Docker Hub y no el registro de GitLab?**  
-El servidor del laboratorio estuvo dos días caído en pleno sprint y el registro no estaba habilitado para el proyecto. Lo acordamos con la cátedra para el despliegue en AWS. La contrapartida es depender de un proveedor externo y de sus límites de descarga.
+El GitLab interno estuvo dos días caído en pleno sprint y su registro no estaba habilitado para el proyecto. Lo planteamos y se aprobó el cambio para el despliegue en AWS. La contrapartida es depender de un proveedor externo y de sus límites de descarga.
 
 **Si Docker Hub se cae, ¿qué pasa?**  
 La aplicación que ya está corriendo sigue funcionando: las imágenes ya están en la instancia. Lo que no podríamos es publicar ni desplegar versiones nuevas hasta que vuelva.
