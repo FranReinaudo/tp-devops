@@ -1,6 +1,8 @@
 # ERRORES.md
 
-**Trabajo Práctico 2026 — Parte 1: Dockerización y despliegue en AWS EC2**
+**Trabajo Práctico 2026 — Parte 1: Dockerización y despliegue en AWS EC2 · Parte 2: CI/CD con GitLab**
+
+Las entradas 1 a 10 son de la Parte 1; de la 11 en adelante, de la Parte 2.
 Grupo 14 — _FinTech Nova_
 
 Glosario de los errores que se nos presentaron durante el desarrollo y cómo los resolvimos.
@@ -506,6 +508,176 @@ publicar la DB cuando solo necesitan acceder a ella las APIs.
 
 ---
 
+## 11. El registro de imágenes de GitLab no estaba disponible para el proyecto
+
+**Quién / cuándo:** Joaquín, 17/11 (rama `feature/tp2`, commit `c13d0e0`)
+
+**Síntoma:** el job de prueba `consultar_registry` imprimió:
+
+```
+Registry: registry-alumnos.labsis.frc.utn.edu.ar:8443
+Ruta de imágenes: NO DEFINIDA
+```
+
+Al abrir el registro del proyecto en el navegador, la respuesta fue `404`, y la opción *Container
+Registry* no figuraba en la configuración del proyecto. Además, durante el sprint el GitLab del
+laboratorio estuvo dos días fuera de servicio.
+
+**Causa raíz:** GitLab solo define `CI_REGISTRY_IMAGE` cuando el Container Registry está habilitado
+para el proyecto. `CI_REGISTRY` sí aparecía porque es una variable de la instancia: que exista no
+significa que el proyecto pueda publicar imágenes. El registro no estaba habilitado para nuestro
+proyecto.
+
+**Solución aplicada:** publicar en Docker Hub, con las mismas cuentas y repositorios de la Parte 1.
+Lo acordamos con la cátedra para el despliegue en AWS. Los tokens están en variables protegidas y
+enmascaradas, y el push solo ocurre desde ramas protegidas (commit `98cd5ca`).
+
+**Cómo evitarlo a futuro:** comprobar la infraestructura con un job mínimo antes de diseñar el
+pipeline sobre ella. Este job de dos líneas evitó que construyéramos la publicación contra un
+registro que no existía. Para saber si un proyecto tiene registro, mirar `CI_REGISTRY_IMAGE`, no
+`CI_REGISTRY`.
+
+---
+
+## 12. Las imágenes de Facturas y DB no pasaban de un job a otro como artifacts
+
+**Quién / cuándo:** Tomás, 18/11 (pipeline del commit `2460730`)
+
+**Síntoma:** las siete imágenes se construían correctamente, pero la subida del artifact fallaba
+en `db` y `api-facturas`:
+
+```
+502 Bad Gateway
+FATAL: invalid argument
+```
+
+Los otros cinco servicios recibían `201 Created`. Reintentar los jobs no lo resolvía.
+
+**Causa raíz:** el diseño inicial separaba construir, escanear y publicar en jobs distintos. Para
+pasar la imagen de uno a otro, se exportaba con `docker save`, se comprimía y se subía como
+artifact al GitLab. Las imágenes de Facturas y DB son las más pesadas (unos 500 y 700 MB sin
+comprimir) y su transferencia tardaba tanto que se cortaba por tiempo. El problema no estaba en el
+build, sino en hacer depender el pipeline de mover cientos de megas a través de un servidor
+compartido.
+
+**Solución aplicada:** un único job por servicio, `construir-escanear-publicar` (con
+`ci/image.sh`), que construye, escanea con Trivy y publica la misma imagen sin que salga del
+runner. Como artifacts solo quedan los reportes (commit `98cd5ca`). Ganamos además una garantía:
+se publica exactamente la imagen que se escaneó, sin reconstruirla.
+
+**Cómo evitarlo a futuro:** no usar artifacts para transportar imágenes. Si hace falta separar
+etapas, usar un registro como paso intermedio y promover la imagen por digest. Y al probar un
+diseño nuevo, empezar por la imagen más pesada, no por la más liviana.
+
+---
+
+## 13. En la primera corrida completa, Trivy frenó seis de las siete imágenes
+
+**Quién / cuándo:** Tomás, 18/11 (pipeline del commit `98cd5ca`)
+
+**Síntoma:** seis jobs `construir-escanear-publicar` terminaron en rojo con:
+
+```
+Publicacion bloqueada: vulnerabilidades CRITICAL o error al evaluar el reporte.
+```
+
+Solo `web` se publicó. Las imágenes se construían bien: el corte venía del control.
+
+**Causa raíz:** versiones con vulnerabilidades críticas conocidas. Ninguna era nueva: el escaneo
+manual de la Parte 1 ya las había encontrado, pero no bloqueaba nada. El pipeline las convirtió en
+un corte.
+
+| Imagen | Origen de la vulnerabilidad | Corrección |
+| --- | --- | --- |
+| `api-facturas` | 9 críticas en Tomcat embebido y Spring Web MVC, una de ellas de ejecución remota de código | Spring Boot 3.3.4 → 4.0.9, con una prueba HTTP que corre en el build (`mvn clean verify`) |
+| `api-clientes` | PyMySQL 1.1.0 (inyección SQL) | PyMySQL 1.1.1 |
+| `api-transacciones` | Biblioteca estándar de Go 1.22, compilada dentro del binario | Imagen de compilación `golang:1.26-alpine3.23` y base `alpine:3.23` |
+| `db` | gosu de la imagen oficial, compilado con Go 1.24.6 | Recompilar gosu con Go 1.26 (ver entrada 14) |
+| `api-pagos` | zlib de Debian bookworm, sin parche (`will_not_fix`) | Base `node:24-trixie-slim` |
+| `api-tarjetas` | La misma zlib | Variantes `8.0-noble` (Ubuntu) del SDK y del runtime |
+
+**Solución aplicada:** actualizar cada versión sin agregar excepciones al escáner (commits
+`18b7489` y `54b6625`). En el pipeline #17376 las siete imágenes pasaron el control y se
+publicaron.
+
+**Cómo evitarlo a futuro:** escanear desde el primer pipeline, no al final. Cuando una
+vulnerabilidad no tiene parche en una imagen base, buscar otra variante oficial antes de aceptar una
+excepción. Y recordar que cambiar la imagen final no actualiza lo que quedó compilado dentro de un
+binario: en Go hay que actualizar la imagen de compilación.
+
+---
+
+## 14. La prueba de gosu fallaba durante el build de la DB
+
+**Quién / cuándo:** Tomás, 18/11 (corrección en el commit `54b6625`)
+
+**Síntoma:** la recompilación de gosu terminaba bien (el log confirmaba gosu 1.19 con Go 1.26.11),
+pero la prueba agregada en el `Dockerfile` fallaba:
+
+```
+error: failed switching to 'mysql': operation not permitted
+```
+
+El build no llegaba al escaneo.
+
+**Causa raíz:** la imagen oficial `mariadb:11.8.9-ubi9` termina con `USER mysql`, y nuestro `FROM`
+hereda ese usuario. La prueba `gosu mysql id -u` corría como `mysql`, y un usuario sin privilegios no
+puede cambiar de UID ni de grupos. gosu funcionaba: la prueba se ejecutaba con un usuario distinto
+del que suponíamos. Es el mismo mecanismo de la entrada 7 visto desde el otro lado: allá el usuario
+no existía; acá el usuario heredado no era el que creíamos.
+
+**Solución aplicada:** `USER root` solo para copiar y probar gosu, y `USER mysql` al final para
+restaurar el usuario de la imagen oficial, con una comprobación de que el UID final es el de
+`mysql`. Verificado en el pipeline #17376.
+
+**Cómo evitarlo a futuro:** antes de agregar instrucciones sobre una imagen oficial, mirar con qué
+usuario termina:
+
+```bash
+docker inspect --format '{{.Config.User}}' <imagen>
+```
+
+---
+
+## 15. Los controles previos frenaron el pipeline por dos Dockerfiles
+
+**Quién / cuándo:** Tomás, 18/11 (pipeline #17348, commit `c669bbc`)
+
+**Síntoma:** el job `sast` terminó en rojo (Semgrep salió con código 3) y, como los controles son
+requisito de las imágenes, los siete jobs `construir-escanear-publicar` quedaron en `Skipped`. El
+log del job no mostraba el motivo: recién en `reports/controles/sast/semgrep.json` aparecía un error
+`PartialParsing` sobre las instrucciones `RUN` de `api-clientes/Dockerfile`.
+
+**Causa raíz:** Semgrep no pudo interpretar completo ese `Dockerfile`, que tenía las `RUN` en
+formato shell (una de ellas encadenada con `&&` en varias líneas). Con `--strict`, un archivo que no
+se puede analizar del todo cuenta como error: preferimos que el control corte antes que dé verde sin
+haber leído el archivo. La imagen se construía perfectamente; el problema era del analizador, no de
+Docker.
+
+**Solución aplicada:** reescribir esas `RUN` en formato exec (JSON), con los mismos comandos y el
+mismo usuario final. Además, el job ahora imprime en el log los errores del reporte, para no tener
+que abrir el JSON (commit `75593d8`). No se desactivó `--strict` ni se excluyó el archivo.
+
+### Segundo hallazgo: Hadolint y el `COPY` de Pagos
+
+Al correr Hadolint sobre los siete `Dockerfile`:
+
+```
+api-pagos/Dockerfile:5 DL3021 error: COPY with more than 2 arguments requires the last argument to end with /
+```
+
+`COPY package.json package-lock.json .` funcionaba en Docker, pero con varios orígenes el destino
+tiene que declararse explícitamente como directorio. Se cambió a `./`. Las dos advertencias
+**DL3018** (paquetes `apk` sin versión fijada en web y transacciones) quedaron como informativas: no
+bloquean.
+
+**Cómo evitarlo a futuro:** correr Hadolint y Semgrep localmente antes de pushear y preferir el
+formato exec en las `RUN`. **Atención:** la versión multietapa de Clientes en `feature/tp2` vuelve a
+usar una `RUN` encadenada con `&&`. Al unir las ramas hay que llevarla al formato exec, o el control
+va a volver a cortar.
+
+---
+
 ## Apéndice: falsas alarmas (mensajes que parecen errores y no lo son)
 
 Documentarlas tiene el mismo valor que documentar los errores: evitan que alguien del equipo
@@ -558,6 +730,12 @@ construida sin una sola advertencia.
 La conclusión práctica: **un build exitoso no prueba nada**. Lo único que prueba que algo funciona
 es ejercitarlo y verificar la respuesta esperada — y probar también el caso que _debería_ fallar.
 
+En la Parte 2 el patrón se invierte. Tres de las cinco entradas nuevas (13, 14 y 15) son el
+pipeline haciendo su trabajo: problemas que antes habrían pasado en silencio, como vulnerabilidades
+conocidas, una prueba de usuario mal planteada o un Dockerfile que el analizador no podía leer,
+ahora cortan **antes** de publicar. Las vulnerabilidades de la entrada 13 ya estaban en la Parte 1;
+lo único que cambió es que ahora frenan la entrega.
+
 ---
 
 ## Cómo agregar una entrada
@@ -585,34 +763,3 @@ lista numerada. Documentarlas evita que alguien pierda una hora persiguiendo alg
 **Si cambia la conclusión de una entrada existente**, actualizala en vez de agregar una nueva. Por
 ejemplo, la entrada 2 documenta la resolución que finalmente adoptamos, que no fue la que
 discutimos el primer día.
-
-## Parte 2: prueba de gosu sin privilegios durante el build
-
-Al recompilar gosu con Go actualizado, la compilación terminó correctamente
-(el log confirmó gosu 1.19 con Go 1.26.11), pero la prueba `gosu mysql id -u`
-falló con `error: failed switching to 'mysql': operation not permitted`.
-
-La imagen oficial MariaDB UBI hereda `USER mysql`. La comprobación agregada
-intentaba cambiar UID/grupos desde un usuario sin los privilegios necesarios.
-No fue un error de compilación ni un rechazo de Trivy: el build no llegó al
-escaneo. Se agrega `USER root` para la comprobación durante la construcción y
-se restaura `USER mysql` al final. Una comprobación adicional valida el UID final
-y la ejecución de `mariadbd --version`. Falta verificar el nuevo build en CI.
-
-## Parte 2: error 502 al subir imágenes como artifacts
-
-En el pipeline del commit `2460730f02d398dae06ef66f51b538a52048cff1`, las siete
-imágenes se construyeron correctamente. La subida de artifacts de `db` y
-`api-facturas` falló con `502 Bad Gateway` y terminó en `FATAL: invalid argument`.
-Los otros cinco servicios recibieron `201 Created`. Los reintentos individuales
-tampoco resolvieron el problema (el de facturas fue informado por el grupo).
-
-El fallo ocurrió al transferir archivos, después del build. Los logs no permiten
-atribuirlo con certeza a tamaño, timeout o configuración del servidor. La causa
-exacta del 502 sigue sin confirmarse; la decisión de transportar imágenes grandes
-mediante artifacts hizo depender el pipeline de esa transferencia.
-
-Se cambió el flujo para construir, escanear y publicar cada imagen en el mismo
-job, conservando solo reportes y trazabilidad como artifacts. No se reconstruye
-la imagen entre el escaneo y el push. La solución está implementada; falta
-confirmar su funcionamiento con un nuevo pipeline real.
