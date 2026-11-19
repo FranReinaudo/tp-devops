@@ -40,8 +40,8 @@ La presentación refleja el pipeline #17376 de `feat/tomi` (13 jobs, 15 min 5 s)
 controles (Semgrep, Hadolint, yamllint/Ruff), siete jobs de imagen con Trivy y despliegue a EC2 con
 verificación HTTPS. La slide 13 queda en pantalla durante las consultas (fuera de los 10 minutos).
 
-- El multistage de Clientes y Pagos (slide 2) está en `feature/tp2`, no en `feat/tomi`: hay que
-  unirlo antes de la entrega para que la slide sea cierta en `main`.
+- ~~El multistage de Clientes y Pagos (slide 2) está en `feature/tp2`~~: ya está integrado en
+  `main`, así que la slide 2 es cierta.
 - Si algo vuelve a quedar sin implementar, marcarlo con `draft-tag` y poner `DATA.borrador = true`.
 
 Los valores que faltan aparecen como **X con borde punteado ámbar**. Se completan en el objeto

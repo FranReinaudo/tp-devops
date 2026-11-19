@@ -336,13 +336,13 @@ deudas de seguridad ([`SEGURIDAD.md`](SEGURIDAD.md) §7). Este es su estado en e
 | **Despliegue automatizado** | `desplegar-ec2` reemplaza a correr `deploy.py` a mano: mismos pasos, pero disparado por el pipeline y con las imágenes que ese pipeline validó |
 | **Pruebas de integración** contra el stack real (parcial, ver 4.2) | El deploy verifica por HTTPS `/` y los cinco endpoints contra la EC2 real, y falla si alguno no responde 200. `api-facturas` ejecuta en el build una prueba HTTP de alta, consulta, modificación y baja (`mvn verify`) |
 | **Secretos fuera de archivos copiados a mano** (parcial, ver 4.2) | Los `.env` ya no salen de la PC de nadie: viven como variables *File* protegidas de GitLab, se envían por SSH y quedan con permisos `600` |
+| **Multistage en `api-clientes` y `api-pagos`**, observación de la cátedra sobre la Parte 1 | Las dos APIs que tenían una sola etapa ahora separan la instalación de dependencias de la ejecución ([§8.1](#81-multistage-en-las-siete-imágenes)). Con eso, **las siete imágenes son multistage** |
 | **`env.example` en la raíz** (SEGURIDAD §7.7) | Resuelto al cierre de la Parte 1: [`env.example`](env.example) documenta las variables de interpolación del compose |
 
 ### 4.2. Pendientes
 
 | Mejora | Estado |
 | --- | --- |
-| **Multistage en `api-clientes` y `api-pagos`** | Implementado y probado en la rama `feature/tp2`, todavía **sin integrar** en `feat/tomi`/`main` |
 | **Una sola cuenta u organización en Docker Hub** | Pendiente. Siguen las dos cuentas personales; el pipeline elige la cuenta por servicio |
 | **Healthchecks en las cinco APIs** (y `HEALTHCHECK` en los Dockerfile, SEGURIDAD §7.2) | Pendiente. Solo `db` tiene healthcheck; `compose up --wait` espera a `db` *healthy* y al resto *running* |
 | **Timeouts explícitos en NGINX** | Pendiente. Siguen los 60 s por defecto |
@@ -458,9 +458,12 @@ La trazabilidad de cada publicación queda en los artifacts del job de imagen
 
 Estas decisiones vienen de la Parte 1 y siguen en pie; donde la Parte 2 cambió algo, se aclara.
 
-### 8.1. Multistage sí, pero no en todas
+### 8.1. Multistage en las siete imágenes
 
-El multistage sirve cuando hay un **artefacto separable** del toolchain que lo produjo:
+En la Parte 1 lo aplicamos solo donde había un artefacto compilado (`.jar`, binario, ensamblados,
+`dist/`). En la Parte 2 lo extendimos a las dos APIs interpretadas: en Python y Node no hay
+compilación, pero sí hay una **instalación de dependencias** que deja en la imagen herramientas y
+cachés que no se usan en runtime.
 
 | Servicio | Etapas | Por qué |
 | --- | --- | --- |
@@ -469,8 +472,22 @@ El multistage sirve cuando hay un **artefacto separable** del toolchain que lo p
 | `api-tarjetas` | `sdk:8.0-noble` → `aspnet:8.0-noble` | `dotnet publish` produce los ensamblados; el SDK es solo de build |
 | `web` | `node:20-alpine` → `nginx:alpine` | Vite genera `dist/` estático; Node no se usa para servirlo |
 | `db` | `golang:1.26-alpine3.23` → `mariadb:11.8.9-ubi9` | **Nuevo en la Parte 2:** la primera etapa recompila `gosu` 1.19 con Go actualizado; la imagen final no lleva el compilador |
-| `api-clientes` | una sola (`python:3.12-slim`) | Python interpretado: las dependencias tienen que estar en runtime. La versión multistage está en `feature/tp2` |
-| `api-pagos` | una sola (`node:24-trixie-slim`) | `node_modules` es lo que se ejecuta. Ídem |
+| `api-clientes` | `python:3.12-slim` → `python:3.12-slim` | **Nuevo en la Parte 2.** La primera etapa instala `requirements.txt` en un venv (`/opt/venv`) creado sin pip; la final recibe ese venv y solo los tres módulos de la API (`app.py`, `db_config.py`, `main.py`) |
+| `api-pagos` | `node:24-trixie-slim` → `node:24-trixie-slim` | **Nuevo en la Parte 2.** La primera etapa corre `npm ci --omit=dev`; la final recibe `node_modules`, `package.json` y `src/`, sin la caché de npm ni archivos sueltos del contexto |
+
+En estas dos APIs la ganancia de tamaño es chica, porque las dependencias se necesitan igual en
+runtime. Lo que sí cambia es **qué hay** en la imagen: ni pip en la de clientes, ni caché de npm,
+ni `README.md`, `env.example` o `Dockerfile` copiados por un `COPY . .`.
+
+| API | Una etapa | Multistage | Reducción | Medición |
+| --- | ---: | ---: | ---: | --- |
+| `api-clientes` | 48.450.961 B | 45.072.131 B | 3,38 MB (6,97 %) | Dockerfiles actuales, `linux/amd64`, campo `.Size` de `docker image inspect` (19/11/2026) |
+| `api-pagos` | 85.279.738 B | 82.779.301 B | 2,50 MB (2,93 %) | Mismo método, medido en `feature/tp2` con la base anterior `node:24-bookworm-slim` (17/11/2026) |
+
+La primera versión multistage se desarrolló en la rama `feature/tp2`. Al integrarla se conservaron
+las correcciones posteriores de `main`: la base `trixie` de pagos (Trivy había bloqueado `bookworm`
+por CVE-2023-45853) y las instrucciones `RUN` en formato exec de clientes (Semgrep no podía
+analizar la forma shell con `&&`).
 
 ### 8.2. Usuarios no-root en los siete contenedores
 
