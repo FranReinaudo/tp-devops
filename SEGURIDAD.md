@@ -1,190 +1,152 @@
 # SEGURIDAD.md
 
-**Trabajo Práctico 2026 — Parte 1: Dockerización y despliegue en AWS EC2**
+**Trabajo Práctico 2026 — Parte 1: Dockerización y despliegue en AWS EC2 · Parte 2: CI/CD con GitLab**
 Grupo 14 — *FinTech Nova*
 
-> Avance Parte 2: el pipeline ahora ejecuta Trivy antes de publicar cada imagen.
-> Cualquier vulnerabilidad CRITICAL, incluso sin parche, o error del escáner
-> bloquea la publicación. El reporte incluye todas las severidades; las restantes
-> se informan para revisión. No hay excepciones configuradas. Los reportes se
-> guardan siete días incluso al fallar el control. Los resultados históricos de
-> este documento corresponden a la Parte 1, no a una nueva ejecución de CI.
->
-> Docker Hub usa tokens de lectura/escritura en variables enmascaradas y
-> protegidas; el push se limita a ramas protegidas fuera de merge requests.
-> Configuración y pruebas: [Parte 2](docs/PARTE_2.md). Se agregaron SAST, revisión de
-> Dockerfiles y linting como controles previos a las imágenes. El warning de
-> MySqlConnector 2.3.7 observado en el build de tarjetas queda pendiente de
-> análisis y corrección.
->
-> **Verificado en el pipeline #17376** (commit `bc5637c`, 19/11/2026): aprobaron
-> `sast`, `dockerfiles` y `lint`, y **las siete imágenes pasaron el control de
-> CRITICAL de Trivy** y se publicaron. Las correcciones descritas en las secciones
-> "Hallazgo de CI" de abajo quedan así confirmadas por build y reescaneo reales.
-> El job `desplegar-ec2` desplegó esas mismas imágenes en AWS y verificó la web y
-> las cinco APIs por HTTPS. Los textos "pendiente de build y reescaneo" de cada
-> hallazgo se conservan como registro de cómo se llegó a la corrección.
+## Parte 2: seguridad integrada en el pipeline
+
+Desde la Parte 2, los controles de seguridad corren solos en cada ejecución del pipeline de GitLab,
+antes de publicar y desplegar. Esta sección responde a lo que pide la Parte 2. Las secciones 1 a 8
+documentan la Parte 1 y se conservan como registro; donde algo cambió, lo indicamos ahí.
+
+**Verificado en el pipeline #17376** (commit `bc5637c`, 19/11/2026): aprobaron los tres controles
+previos, las siete imágenes pasaron el control de Trivy y se publicaron, y el job `desplegar-ec2`
+desplegó esas mismas imágenes en AWS y verificó por HTTPS la web y las cinco APIs.
+
+### P2.1. Herramientas elegidas y por qué
+
+| Categoría | Herramienta | Qué analiza | Por qué esta |
+| --- | --- | --- | --- |
+| Análisis estático de código (SAST) | **Semgrep** CE, reglas `p/default` | Las cinco APIs, la web, los scripts de despliegue y los de CI | Un solo motor para los cinco lenguajes del proyecto (Python, JavaScript, Java, Go y C#). Corre sin cuenta ni servicio externo y deja reportes en JSON y SARIF. |
+| Buenas prácticas en Dockerfiles | **Hadolint** | Los siete `Dockerfile` | Está hecho específicamente para Dockerfiles, es rápido y permite fijar desde qué nivel corta. Reemplaza en el pipeline a Checkov, que usamos a mano en la Parte 1 y abarca muchas tecnologías que acá no necesitamos. |
+| Linting | **yamllint**, **Ruff** y `sh -n` | `.gitlab-ci.yml`, `docker-compose.yml`, los scripts de Python y el script de imágenes | El pipeline y el compose son YAML: una clave duplicada o una indentación mal puesta rompe el despliegue sin un error claro. Ruff revisa los scripts de despliegue. El mismo job corre las pruebas de la política de SAST y del despliegue. |
+| Vulnerabilidades en imágenes | **Trivy** | Cada imagen, dentro de su propio job, antes de publicarla | Ya lo usábamos en la Parte 1. Cubre los paquetes del sistema y las dependencias de cada lenguaje, y la decisión de publicar se toma sobre el mismo reporte, sin volver a escanear. |
+
+Límites que tenemos presentes: las reglas `p/default` de Semgrep se descargan en cada ejecución y
+pueden cambiar aunque el motor esté fijado; la cobertura depende de las reglas que existen para cada
+lenguaje; y que un archivo pase el análisis no prueba que no tenga fallas.
+
+### P2.2. Política del pipeline ante vulnerabilidades
+
+**Lo crítico corta siempre, aunque no tenga parche; lo menor se informa.** No hay excepciones
+configuradas. Todos los reportes quedan descargables siete días, incluso cuando el control falla.
+
+| Control | Corta el pipeline | Se informa sin cortar | Consecuencia del corte |
+| --- | --- | --- | --- |
+| Semgrep | Hallazgos `ERROR`, `HIGH` o `CRITICAL`; error del analizador; algún servicio sin archivos analizados | `WARNING`, `INFO` y niveles bajos | No se construye **ninguna** imagen |
+| Hadolint | Reglas de nivel `error` | `warning`, `info` y `style` | No se construye ninguna imagen |
+| Lint | Cualquier incumplimiento, o una falla en las pruebas de la política y del despliegue | — | No se construye ninguna imagen |
+| Trivy | Cualquier `CRITICAL`, **con o sin parche**; error del escáner | `HIGH`, `MEDIUM` y `LOW` | **Esa imagen no se publica** |
+| Despliegue | Falta alguna de las siete publicaciones, o no coincide el commit o el repositorio; falla alguna de las seis verificaciones HTTPS | — | El job queda en rojo |
+
+**Por qué cortamos aunque no haya parche.** En una fintech preferimos frenar una entrega antes que
+publicar una imagen con una vulnerabilidad crítica conocida. Cuando la falla viene de una imagen base
+y el proveedor no la va a corregir, lo primero es buscar otra variante oficial donde ya esté
+resuelta: es lo que hicimos con Pagos y Tarjetas (P2.3). Si no existiera ninguna, la única salida
+sería una excepción documentada para ese hallazgo, con análisis de si el componente se usa de verdad,
+un responsable y una fecha de revisión. Hoy no hay ninguna.
+
+**La contrapartida, asumida:** un hallazgo que tal vez no sea explotable puede frenar una entrega.
+Fue el caso de zlib en Pagos y Tarjetas: según Debian, el código afectado (`contrib/minizip`) ni
+siquiera se compila en ese paquete. Igual cambiamos la imagen base en lugar de abrir una excepción.
+
+### P2.3. Hallazgos: qué encontramos y qué corregimos
+
+La primera corrida completa del pipeline (commit `98cd5ca`, 18/11/2026) **frenó seis de las siete
+imágenes**, con 14 vulnerabilidades críticas. Todas se corrigieron, sin excepciones, y en el pipeline
+#17376 las siete se publicaron sin críticas. Cómo lo vivimos está en [`ERRORES.md`](ERRORES.md),
+entradas 13 y 15.
+
+| Imagen | Vulnerabilidad crítica | Dónde estaba | Corrección |
+| --- | --- | --- | --- |
+| `api-facturas` | 9: `CVE-2025-24813`, `CVE-2026-41293`, `CVE-2026-43512`, `CVE-2026-43515`, `CVE-2026-55276`, `CVE-2026-65182`, `CVE-2026-65905`, `CVE-2026-68525` (Tomcat embebido 10.1.30) y `CVE-2026-47884` (Spring Web MVC 6.1.13). Incluye ejecución remota de código | Dependencias de la aplicación | Spring Boot 3.3.4 → 4.0.9 (Spring Framework 7.0.10, Tomcat 11.0.27). Por ser un cambio mayor, el build ahora corre una prueba HTTP de alta, consulta, listado, modificación y baja (`mvn clean verify`) antes de generar la imagen |
+| `api-clientes` | `CVE-2024-36039` en PyMySQL 1.1.0: inyección SQL con diccionarios de entrada no confiable | Dependencia de la aplicación | PyMySQL 1.1.1. No se aceptó como riesgo: los endpoints reciben JSON |
+| `api-transacciones` | `CVE-2025-68121` en la biblioteca estándar de Go 1.22.12 (`crypto/tls`) | Compilada dentro de nuestro binario | Imagen de compilación `golang:1.26-alpine3.23` y base `alpine:3.23`. Cambiar solo la imagen final no habría actualizado la biblioteca del binario |
+| `db` | `CVE-2025-68121` en Go 1.24.6, dentro de `gosu` | Imagen base oficial (no el motor MariaDB) | Recompilar gosu 1.19 con Go 1.26 y copiarlo a la imagen, sin tocar el motor, el volumen ni el entrypoint. El build prueba el cambio de usuario |
+| `api-pagos` | `CVE-2023-45853` en zlib de Debian bookworm, marcada `will_not_fix` | Imagen base oficial | Base `node:24-trixie-slim`, con zlib corregida |
+| `api-tarjetas` | La misma `CVE-2023-45853` | Imagen base oficial | Variantes `8.0-noble` (Ubuntu 24.04) del SDK y del runtime, donde zlib no está afectada |
+| `web` | Ninguna | — | Se publicó sin cambios |
+
+**Controles previos:**
+
+- **Semgrep** cortó la primera ejecución con controles (pipeline #17348) por un error `PartialParsing`
+  en `api-clientes/Dockerfile`. Se reescribieron sus `RUN` en formato exec, sin desactivar el modo
+  estricto ni excluir el archivo. Su primer reporte registró además 13 alertas `WARNING` y una
+  `INFO`, ninguna por encima del umbral (ver P2.4).
+- **Hadolint** encontró `DL3021` en el `COPY` de Pagos, que se corrigió, y dos `DL3018` en web y
+  transacciones, que quedan informadas (ver P2.4).
+
+> **Corrección del análisis de la Parte 1.** La sección 5.1 dice que ninguna vulnerabilidad provenía
+> de código propio y cuenta solo la capa del sistema operativo de algunas imágenes. No era así: las
+> críticas de Tomcat y Spring en Facturas, de PyMySQL en Clientes y de la biblioteca de Go en
+> Transacciones están en dependencias que elegimos nosotros. Los reportes crudos de
+> `resultados-seguridad/` ya las listaban. El pipeline las convirtió en un corte y las corregimos.
+
+### P2.4. Riesgos aceptados
+
+| Riesgo | Por qué lo aceptamos | Cómo lo mitigamos o qué falta |
+| --- | --- | --- |
+| Alertas `WARNING` e `INFO` de Semgrep: sobre Flask, HTTP interno entre servicios, CSRF y configuración de NGINX | No superan el umbral de corte. Algunas responden a decisiones de diseño: el tráfico entre NGINX y las APIs es HTTP porque nunca sale de la red interna de Docker (sección 3.3) | Quedan en el reporte de cada ejecución. Que no corten no prueba que no haya riesgo: falta revisarlas una por una |
+| `DL3018` de Hadolint: paquetes `apk` sin versión fija en web y transacciones | Preferimos recibir los parches de los repositorios y que Trivy analice el resultado | Fijar versiones y automatizar su actualización queda como mejora de reproducibilidad |
+| Vulnerabilidades `HIGH`, `MEDIUM` y `LOW` | Cortar por ellas, sin analizar si son alcanzables, frenaría casi toda entrega: en la Parte 1 eran decenas por imagen | Quedan en el reporte de cada imagen. Reducirlas con bases más chicas es el próximo paso |
+| Aviso moderado de MySqlConnector 2.3.7 en el build de Tarjetas | No es crítico, así que no corta | Pendiente de análisis con el reporte completo. No se declara corregido |
+| Certificado autofirmado generado en el build, con la clave privada dentro de la imagen | Decisión de la Parte 1, analizada en la sección 2. El despliegue verifica HTTPS, pero sin validar la identidad del certificado | Generar una clave propia por instancia al desplegar, en lugar de incluirla en la imagen |
+| Variables de tipo archivo (llave SSH y `.env`) que GitLab no puede enmascarar porque son multilínea | Es una limitación de GitLab | Son protegidas, nunca se imprimen, no se habilita el modo de depuración del runner y no se guardan como artifacts |
+| Dependencia de Docker Hub, un proveedor externo con límites de descarga | El registro de GitLab no estaba disponible para el proyecto y el servidor del laboratorio estuvo dos días caído. Lo acordamos con la cátedra para el despliegue en AWS | Cada imagen se etiqueta con su commit y se despliega por digest, así que no puede desplegarse una imagen distinta de la analizada |
+
+### P2.5. Secretos en GitLab y acceso a la EC2
+
+Ningún secreto está en el repositorio, en `.gitlab-ci.yml`, en las imágenes, en los logs ni en los
+artifacts. Todos son variables de CI/CD del proyecto:
+
+| Variable | Tipo | Protegida | Enmascarada | Para qué |
+| --- | --- | :---: | :---: | --- |
+| `DOCKERHUB_USER_1`, `DOCKERHUB_USER_2` | Variable | Sí | No (no es secreto) | Cuentas que publican las imágenes |
+| `DOCKERHUB_TOKEN_1`, `DOCKERHUB_TOKEN_2` | Variable | Sí | Sí | Tokens de lectura y escritura, usados solo por los jobs de imagen |
+| `DOCKERHUB_PULL_USER` | Variable | Sí | — | Cuenta con la que la instancia descarga las imágenes |
+| `DOCKERHUB_PULL_TOKEN` | Variable | Sí | Sí | Token de **solo lectura** para la instancia |
+| `EC2_HOST`, `EC2_USER` | Variable | Sí | No | Destino del despliegue de cada sesión |
+| `SSH_PRIVATE_KEY` | Archivo | Sí | No (multilínea) | Llave de acceso a la instancia de la sesión |
+| `SSH_KNOWN_HOSTS` | Archivo | Sí | No (multilínea) | Clave pública del servidor, verificada por un canal confiable |
+| `DB_ENV` y `API_*_ENV` (seis en total) | Archivo | Sí | No (multilínea) | Contenido del `.env` de cada servicio |
+| `DEPLOY_ENABLED`, `DEPLOY_BRANCH` | Variable | — | No | Habilitan el despliegue y eligen la rama |
+
+**Por qué la rama está protegida.** GitLab solo entrega las variables protegidas a ramas protegidas.
+Por eso la rama de trabajo se protegió desde el principio, y además el script de imágenes publica solo
+si la rama es protegida y la ejecución no viene de un merge request. Cualquier otra rama construye y
+escanea igual, pero sin credenciales: no publica ni despliega. El despliegue exige además
+`DEPLOY_ENABLED=true` y que la rama sea la indicada en `DEPLOY_BRANCH`, y dos despliegues nunca corren
+a la vez (`resource_group`).
+
+**Login a Docker Hub sin dejar rastros.** Los tokens se pasan por entrada estándar
+(`--password-stdin`), así que no aparecen en la línea de comandos ni en el log. La sesión se guarda
+en un directorio temporal, fuera del checkout y de los artifacts, que se borra al terminar el job.
+
+**Cómo se autentica la EC2 contra el registro.** El job de despliegue se conecta por SSH y, en la
+instancia, hace el login con el token de **solo lectura**, también por entrada estándar. La sesión se
+borra al terminar, incluso si hay un error. Los tokens de escritura nunca llegan a la instancia: si
+alguien la comprometiera, podría descargar las imágenes, pero no modificarlas.
+
+**Cómo llegan los secretos a la instancia.** Los `.env` viajan por SSH y quedan con permisos `600`.
+No se guardan como artifacts. El paquete que se envía contiene solo el compose, su override con los
+digests y los `.env`: los scripts de inicialización ya están dentro de la imagen de la base.
+
+**Acceso SSH acotado y verificado.** El Security Group abre el 443 al público y el 22 solo para dos
+direcciones `/32`: la de un integrante y la de salida del runner. Esta última se obtuvo con el job
+manual `diagnostico-red-runner`, y `create_ec2.py` rechaza cualquier rango que no sea una única IPv4
+pública. El 80 sigue cerrado. Antes de conectarse, el job verifica la identidad del servidor contra
+`SSH_KNOWN_HOSTS`: no se desactiva esa comprobación ni se obtiene la clave dentro del propio job.
+
+**Se despliega exactamente lo que se analizó.** El job de despliegue toma los digests de las siete
+publicaciones de la misma ejecución, comprueba que correspondan al commit y al repositorio esperados,
+y levanta esas imágenes sin reconstruirlas.
+
+El procedimiento completo de cada sesión del sandbox está en
+[`docs/DESPLIEGUE_CI.md`](docs/DESPLIEGUE_CI.md).
 
 ---
 
-## Hallazgo de CI en api-clientes (Parte 2)
-
-El pipeline del commit `98cd5ca53fd4e1ae05a108b3e47351693822dd60` construyó
-`api-clientes`, pero Trivy detectó **CVE-2024-36039**, CRITICAL, en PyMySQL 1.1.0.
-El control bloqueó la publicación y los reportes se subieron con HTTP 201.
-El problema afecta el tratamiento de diccionarios de entrada no confiable en
-consultas SQL. Los endpoints reciben valores desde JSON, por lo que no se acepta
-el hallazgo como riesgo sin corregir.
-
-Se actualizó la dependencia a **1.1.1**, versión que corrige este CVE según las
-[notas oficiales](https://github.com/PyMySQL/PyMySQL/releases/tag/v1.1.1).
-La corrección está aplicada en el repositorio; falta reconstruir y reescanear
-en GitLab y probar las operaciones de clientes contra la DB desplegada.
-Esto no implica que se hayan corregido todos los hallazgos de otras severidades.
-
-## Hallazgo de CI en api-pagos (Parte 2)
-
-En el mismo commit `98cd5ca53fd4e1ae05a108b3e47351693822dd60`, Trivy bloqueó
-`api-pagos` por **CVE-2023-45853** en `zlib1g` `1:1.2.13.dfsg-1`, heredado de
-`node:24-bookworm-slim`. El reporte mostró CRITICAL y `will_not_fix`; los
-artifacts se guardaron correctamente con HTTP 201 y no se ejecutó el push.
-
-El [tracker oficial de Debian](https://security-tracker.debian.org/tracker/CVE-2023-45853)
-aclara que el código afectado es `contrib/minizip` y que no se compila ni se
-distribuye en los binarios de ese paquete fuente en Bookworm. Por tanto,
-`will_not_fix` no demuestra por sí solo que la API sea explotable. Esta precisión
-complementa el análisis histórico de la Parte 1 más abajo.
-
-Se cambia la base a `node:24-trixie-slim`, variante oficial que conserva Node 24
-y usa Debian Trixie, cuyo paquete zlib figura corregido para este CVE. No se
-agregan exclusiones al escáner ni se relaja el control de críticos. La migración
-está aplicada, pero falta verificar build, nuevo escaneo, arranque y operaciones
-de pagos (DB y consulta externa) en el pipeline y la instancia desplegada.
-
-## Hallazgo de CI en api-transacciones (Parte 2)
-
-En el commit `98cd5ca53fd4e1ae05a108b3e47351693822dd60`, el build terminó y
-Trivy bloqueó la publicación por **CVE-2025-68121**, CRITICAL, en la biblioteca
-estándar Go **1.22.12** integrada en `app/api-transacciones`. Los reportes se
-subieron correctamente con HTTP 201. No fue un fallo de autenticación o push.
-
-El [aviso oficial de Go](https://pkg.go.dev/vuln/GO-2026-4337) describe una
-validación incorrecta al reanudar sesiones TLS cuando cambia la configuración
-de autoridades certificadoras. La detección por versión no demuestra por sí
-sola que la aplicación use las condiciones necesarias para explotar el fallo.
-
-Se cambia el builder a `golang:1.26-alpine3.23` para recompilar con una biblioteca
-estándar corregida. Cambiar únicamente la imagen final no actualizaría esa
-biblioteca dentro del binario estático. `go.mod` conserva su versión mínima 1.22;
-el compilador usado por CI queda definido por el Dockerfile.
-
-También se actualiza la base final de Alpine 3.20 a 3.23: el log advierte que
-3.20 está fuera de soporte regular, mientras que la rama 3.23 tiene soporte
-para `main` hasta noviembre de 2027 según el
-[calendario oficial](https://alpinelinux.org/releases/).
-La actualización está aplicada; faltan build, reescaneo y pruebas de arranque,
-acceso a DB y consulta HTTPS externa. No se agregan excepciones al control.
-
-## Hallazgo de CI en api-tarjetas (Parte 2)
-
-El pipeline del commit `98cd5ca53fd4e1ae05a108b3e47351693822dd60` bloqueó
-`api-tarjetas` por **CVE-2023-45853**, CRITICAL, en `zlib1g`
-`1:1.2.13.dfsg-1` de Debian Bookworm. La construcción terminó correctamente y
-los reportes se subieron con HTTP 201. Es el mismo hallazgo de paquete fuente
-analizado para pagos; no demuestra por sí solo explotación de la API.
-
-Se cambian SDK y ASP.NET a las variantes `8.0-noble` (Ubuntu 24.04). Ubuntu
-registra zlib de Noble como **no afectado** por este CVE en su
-[aviso oficial](https://ubuntu.com/security/CVE-2023-45853).
-Se conserva el framework `net8.0` y el usuario `app`; este cambio de distribución
-no extiende el ciclo de soporte de .NET 8. La actualización mayor del framework
-queda pendiente de evaluación aparte. No se agregan exclusiones de seguridad.
-
-La modificación está aplicada; faltan reconstrucción, reescaneo y pruebas de
-arranque y CRUD contra MariaDB. El aviso moderado de MySqlConnector observado
-en la compilación no causó este bloqueo y sigue pendiente de revisión con el
-reporte completo; no se declara corregido por cambiar la imagen base.
-
-## Hallazgos de CI en api-facturas y DB (Parte 2)
-
-En el pipeline `98cd5ca53fd4e1ae05a108b3e47351693822dd60`, facturas presentó
-nueve hallazgos CRITICAL: ocho en Tomcat embebido 10.1.30 y uno en Spring Web MVC
-6.1.13. Incluyen CVE-2025-24813, CVE-2026-41293, CVE-2026-43512,
-CVE-2026-43515, CVE-2026-55276, CVE-2026-65182, CVE-2026-65905,
-CVE-2026-68525 y CVE-2026-47884. El control bloqueó el push y los reportes
-se guardaron con HTTP 201.
-
-Se migra el parent de Spring Boot 3.3.4 a **4.0.9**, cuyo conjunto administrado
-incluye Spring Framework **7.0.10** y Tomcat **11.0.27**, según las
-[notas oficiales](https://github.com/spring-projects/spring-boot/releases/tag/v4.0.9).
-Se usa el starter `spring-boot-starter-webmvc` de Boot 4 y se conserva Java 21.
-No se mezclan versiones mayores de Spring mediante overrides individuales.
-El build ahora ejecuta `mvn clean verify`, con una prueba HTTP de alta, consulta,
-listado, modificación y baja, incluida serialización de fechas y persistencia
-JPA. Usa H2 en modo MySQL solo para tests; no reemplaza la prueba con MariaDB.
-
-En DB, el bloqueo provino de **CVE-2025-68121** en Go **1.24.6** integrado en
-`/usr/local/bin/gosu`, no del motor MariaDB. Los reportes también se subieron con
-HTTP 201. La publicación oficial de gosu 1.19 usa Go 1.24.6. Su
-[política de seguridad](https://github.com/tianon/gosu/blob/1.19/SECURITY.md)
-advierte que los CVE de bibliotecas no usadas no implican explotación de gosu;
-no se ha demostrado alcanzabilidad del fallo TLS en este ejecutable.
-
-Para conservar la política sin exclusiones, se recompila el código de gosu 1.19
-(commit `6456aaa`) con Go 1.26 y se copia el binario estático a la imagen de
-MariaDB 11.8.9-ubi9. No se cambia el motor, el volumen ni el entrypoint. El build
-comprueba que gosu cambia al UID de mysql y puede ejecutar `mariadbd --version`.
-La imagen final no incluye el compilador Go.
-
-**Estado:** cambios aplicados, pendientes de build y reescaneo real en GitLab.
-El entorno local no dispone de Docker, Java/Maven ni Go para ejecutar estas
-comprobaciones. Las pruebas HTTP y de gosu están incorporadas al build y deberán
-pasar antes del escaneo y del push. No se declara todavía una ejecución limpia
-de Trivy ni funcionamiento completo contra la base desplegada.
-
 ## 1. Gestión de secretos
-
-### Controles automáticos previos a las imágenes (Parte 2)
-
-Los jobs `sast`, `dockerfiles` y `lint` corren en paralelo en el stage `controles`,
-con `runner-without-dind`. Todos deben aprobar antes de construir, escanear o
-publicar imágenes. No usan tokens de servicios externos. Los reportes completos
-se guardan siete días, incluso si el control falla.
-
-| Control | Herramienta y alcance | Política |
-| --- | --- | --- |
-| SAST | Semgrep CE 1.145.0, reglas `p/default`; cinco APIs, web, scripts de despliegue y CI | Bloquea ERROR/HIGH/CRITICAL, errores de análisis o ausencia de archivos analizados de algún servicio. WARNING/INFO y niveles bajos se reportan para revisión. |
-| Dockerfiles | Hadolint 2.12.0, los siete Dockerfiles | Bloquea errores. Advertencias y recomendaciones se conservan en JSON y texto. |
-| Lint | yamllint 1.37.1 en YAML; Ruff 0.14.6 en Python; `sh -n` en el script de imágenes | Cualquier incumplimiento de las reglas seleccionadas bloquea. |
-| Imágenes | Trivy, dentro del job de cada imagen | Se mantiene el bloqueo de CRITICAL y fallos del escáner. |
-
-Semgrep analiza código fuente con reglas de seguridad; sus severidades no son
-equivalentes a CVSS. Se conserva JSON, SARIF, texto y log del escáner. No se usa
-la plataforma de pago ni análisis entre archivos de Semgrep Pro. El conjunto
-`p/default` se descarga del registry de reglas, por lo que puede cambiar entre
-ejecuciones aunque el motor esté fijado. La cobertura depende de las reglas
-disponibles para cada lenguaje; verificar un archivo no prueba ausencia de fallos.
-
-Hadolint sustituye a Checkov para este control del pipeline por su enfoque en
-Dockerfiles y bajo costo de ejecución. El análisis histórico de Checkov de la
-Parte 1 sigue conservado. En la ejecución local de Hadolint se encontró y corrigió
-**DL3021** en pagos: el destino de `COPY package.json package-lock.json` debe
-terminar en `/`. Quedan dos advertencias **DL3018** por paquetes `apk` sin versión
-fijada en web y transacciones. Se reportan sin bloquear: se prioriza recibir
-actualizaciones de los repositorios y analizarlas con Trivy; fijar paquetes y
-automatizar su actualización queda como mejora de reproducibilidad.
-
-El lint de Python bloquea errores de sintaxis, nombres sin definir y otras
-construcciones probablemente incorrectas (E9, F63, F7, F82). No impone todavía
-reformateo general ni reemplaza el SAST. El YAML exige claves únicas, indentación,
-booleanos claros y otras reglas de estilo. Se admiten LF/CRLF por el desarrollo
-en Windows y no se exige `---` inicial.
-
-Validación local: yamllint y Ruff aprobados; Hadolint aprobado tras corregir DL3021
-con las dos advertencias descritas. Semgrep no se ejecutó localmente: falta su
-primera corrida real en GitLab y la revisión de sus hallazgos. No se declara un
-resultado de SAST limpio. Las pruebas del evaluador usan reportes simulados y no
-reemplazan esa ejecución.
 
 ### 1.1. Ningún secreto en el repositorio ni en las imágenes
 
@@ -259,6 +221,10 @@ porque dentro de un contenedor `localhost` apunta a ese mismo contenedor. Fijar 
 compose elimina esa posibilidad.
 
 ### 1.4. Cómo llegan los secretos a la EC2
+
+> **En la Parte 2 esto cambió:** ya no se despliega con `deploy.py` desde una PC, sino desde el
+> pipeline, con los `.env` guardados como variables protegidas de GitLab. Ver P2.5, al principio de
+> este documento. Lo que sigue describe la Parte 1.
 
 **Nunca por el repositorio.** El `deploy.py` los empaqueta y los transfiere por **tar sobre SSH**,
 sin que el archivo intermedio llegue a tocar el disco:
@@ -573,6 +539,10 @@ enunciado lo pedía: el escaneo lo confirma.
 Ninguna de las vulnerabilidades reportadas proviene de código propio: todas están en paquetes de
 las imágenes base oficiales.
 
+> **Corregido en la Parte 2:** esta afirmación era incorrecta. Varias críticas estaban en
+> dependencias que elegimos nosotros (Tomcat y Spring en Facturas, PyMySQL en Clientes, la
+> biblioteca de Go en Transacciones). Ver P2.3.
+
 ### 5.2. Las vulnerabilidades CRITICAL en detalle
 
 Los nueve hallazgos CRITICAL se concentran en tres imágenes y corresponden a **tres CVE distintas**:
@@ -687,6 +657,12 @@ redundante y podría interferir con la fase de inicialización, que sí requiere
 ## 7. Deudas identificadas y mejoras posibles
 
 Lo que sigue no está implementado. Se documenta porque identificarlo es parte del análisis.
+
+> **Estado en la Parte 2:** el punto 1 está resuelto: las críticas se corrigieron con otras variantes
+> oficiales de las imágenes base y con dependencias actualizadas, y hoy ninguna imagen se publica con
+> críticas (P2.3). El punto 6 mejoró: las credenciales de cada servicio ahora viven en variables
+> protegidas de GitLab y llegan a la instancia solo por el pipeline (P2.5). El punto 7 también está
+> resuelto: existe [`env.example`](env.example) en la raíz. Los puntos 2, 3, 4, 5 y 8 siguen pendientes.
 
 1. **Vulnerabilidades heredadas de las imágenes base.** Nueve hallazgos CRITICAL de Trivy, todos
    provenientes de bases oficiales. Migrar `api-pagos` y `api-tarjetas` a variantes Alpine
