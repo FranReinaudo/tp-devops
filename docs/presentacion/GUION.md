@@ -61,7 +61,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 >
 > Cuarto, las credenciales estaban en las máquinas de cada uno; ahora están protegidas en GitLab.
 >
-> Y quinto, atendimos lo que se nos pidió en la revisión de la entrega anterior: todas las APIs usan construcción multietapa, así la imagen final lleva solo lo necesario para ejecutarse. Clientes quedó un 7 % más liviana y Pagos un 3 %.
+> Y quinto, atendimos lo que se nos pidió en la revisión de la entrega anterior: todas las APIs usan construcción multistage, así la imagen final lleva solo lo necesario para ejecutarse. Clientes quedó un 7 % más liviana y Pagos un 3 %.
 
 *Si vamos atrasados:* Leer solo las cinco filas de la columna Ahora.  
 *142 palabras · 62 s*

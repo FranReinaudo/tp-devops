@@ -672,7 +672,7 @@ tiene que declararse explícitamente como directorio. Se cambió a `./`. Las dos
 bloquean.
 
 **Cómo evitarlo a futuro:** correr Hadolint y Semgrep localmente antes de pushear y preferir el
-formato exec en las `RUN`. El riesgo reapareció al integrar la versión multietapa de Clientes desde
+formato exec en las `RUN`. El riesgo reapareció al integrar la versión multistage de Clientes desde
 `feature/tp2`, que traía una `RUN` encadenada con `&&`: al unirla en `main` (commit `e46a6c2`) se
 llevaron todas sus `RUN` al formato exec, así que el control no vuelve a cortar por este motivo.
 

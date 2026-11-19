@@ -441,9 +441,9 @@ Buenas tardes, somos el Grupo 14. En este sprint dejamos de desplegar FinTech No
       <div class="ba-new" data-enter style="--i:4"><svg class="ic"><use href="#i-check"/></svg>Protegidas en GitLab</div>
 
       <div class="ba-k" data-enter style="--i:5"><span class="circle"><svg class="ic"><use href="#i-layers"/></svg></span>Imágenes</div>
-      <div class="ba-old" data-enter style="--i:5">Multietapa en 4 de 6</div>
+      <div class="ba-old" data-enter style="--i:5">Multistage en 4 de 6</div>
       <svg class="ic ba-arrow" data-enter style="--i:5"><use href="#i-arrow"/></svg>
-      <div class="ba-new" data-enter style="--i:5"><svg class="ic"><use href="#i-check"/></svg>Multietapa en 6 de 6</div>
+      <div class="ba-new" data-enter style="--i:5"><svg class="ic"><use href="#i-check"/></svg>Multistage en 6 de 6</div>
     </div>
   </div>
   <div class="notes" data-speaker="Constantino Bottero" data-from="0:15" data-to="1:20">IDEA: Resolvimos las debilidades que nosotros mismos señalamos en la entrega anterior.
@@ -453,7 +453,7 @@ Primero, el despliegue dependía de la computadora de un integrante; hoy lo hace
 Segundo, reutilizábamos el mismo número de versión, así que no sabíamos con certeza qué estaba corriendo. Ahora cada imagen lleva el identificador del commit que la generó.
 Tercero, el análisis de seguridad lo corrimos a mano, una sola vez. Ahora corre siempre y, si encuentra algo crítico, la imagen no se publica.
 Cuarto, las credenciales estaban en las máquinas de cada uno; ahora están protegidas en GitLab.
-Y quinto, atendimos lo que se nos pidió en la revisión de la entrega anterior: todas las APIs usan construcción multietapa, así la imagen final lleva solo lo necesario para ejecutarse. Clientes quedó un 7 % más liviana y Pagos un 3 %.
+Y quinto, atendimos lo que se nos pidió en la revisión de la entrega anterior: todas las APIs usan construcción multistage, así la imagen final lleva solo lo necesario para ejecutarse. Clientes quedó un 7 % más liviana y Pagos un 3 %.
 
 [Si vamos atrasados: Leer solo las cinco filas de la columna Ahora.]</div>
 </section>
