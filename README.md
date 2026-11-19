@@ -408,8 +408,9 @@ autofirmado.
 
 ![Panel de FinTech Nova en https://13.218.238.98 con la lista de clientes cargada](docs/e2-evidencias/06-aplicacion-https.jpeg)
 
-Las capturas de la consola de AWS de la Parte 1 (AMI, VPC, subred y tablas de ruteo) siguen en
-[`AWS_EC2.md`](AWS_EC2.md).
+El detalle de esta sesión (instancia, red, cada regla del Security Group, conexión SSH del runner
+y pasos del despliegue) está en [`AWS_EC2.md`](AWS_EC2.md). Ese archivo también conserva las
+capturas de la Parte 1 que no se repitieron: AMI, subred, tablas de rutas y reglas de salida.
 
 ---
 
@@ -445,7 +446,7 @@ La trazabilidad de cada publicación queda en los artifacts del job de imagen
 | [`docs/DESPLIEGUE_CI.md`](docs/DESPLIEGUE_CI.md) | El job `desplegar-ec2`: variables de GitLab, acceso SSH del runner, comprobaciones y límites |
 | [`SEGURIDAD.md`](SEGURIDAD.md) | Política de los controles del pipeline, hallazgos de Trivy en CI y su corrección, gestión de secretos, certificado TLS, exposición, usuarios no-root, resultados de la Parte 1 |
 | [`ERRORES.md`](ERRORES.md) | Errores conceptuales de las Partes 1 y 2 y cómo los resolvimos, con apéndice de falsas alarmas |
-| [`AWS_EC2.md`](AWS_EC2.md) | Instancia, AMI, VPC, subred y Security Group, con capturas de la consola (Parte 1) |
+| [`AWS_EC2.md`](AWS_EC2.md) | Instancia, red, Security Group y despliegue de la última sesión (pipeline #17376, 19/11/2026), más la sesión de la Parte 1 con sus capturas de AMI, subred y rutas |
 | [`DEPLOY_PY.md`](DEPLOY_PY.md) | Uso de `create_ec2.py` y del despliegue manual con `deploy.py` |
 | [`docs/presentacion/`](docs/presentacion) | Sprint Demo: presentación, PDF de respaldo y guion |
 | [`docs/e2-evidencias/`](docs/e2-evidencias) | Capturas de esta entrega |
