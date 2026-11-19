@@ -9,11 +9,11 @@ El mismo texto está en las notas de `sprint-demo.html` (tecla **P**: vista del 
 | Integrante | Slides | Ventana | Palabras | Duración |
 | --- | --- | --- | ---: | ---: |
 | Constantino Bottero | 1–3 | 0:00 – 2:10 | 301 | 2:10 |
-| Joaquín Acosta | 4–6 | 2:10 – 4:25 | 288 | 2:13 |
-| Tomás Mina | 7–9 | 4:25 – 6:25 | 266 | 1:59 |
-| Francisco Reinaudo | 10–12 | 6:25 – 8:25 | 260 | 1:59 |
+| Joaquín Acosta | 4–6 | 2:10 – 4:30 | 297 | 2:17 |
+| Tomás Mina | 7–9 | 4:30 – 6:30 | 266 | 1:59 |
+| Francisco Reinaudo | 10–12 | 6:30 – 8:25 | 260 | 1:59 |
 
-**Puntos de control al ensayar:** si al terminar la slide 3 el cronómetro pasa de 2:25, o al terminar la 6 pasa de 4:40, o al terminar la 9 pasa de 6:40, el siguiente orador usa las versiones cortas («Si vamos atrasados»).
+**Puntos de control al ensayar:** si al terminar la slide 3 el cronómetro pasa de 2:25, o al terminar la 6 pasa de 4:45, o al terminar la 9 pasa de 6:45, el siguiente orador usa las versiones cortas («Si vamos atrasados»).
 
 ## Reglas de lenguaje (del enunciado)
 
@@ -99,12 +99,12 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 >
 > **[CLIC]** Al final se despliega en AWS y el mismo trabajo verifica por HTTPS la web y las cinco APIs. Si una no responde, el pipeline queda en rojo.
 >
-> **[CLIC]** Todo tarda unos quince minutos; en serie tardaría [completar]. El paralelismo de las imágenes es lo que más tiempo nos ahorra.
+> **[CLIC]** Todo tarda unos quince minutos. Uno detrás de otro, los mismos trabajos tardarían casi una hora: el paralelismo nos ahorra tres cuartas partes del tiempo, sobre todo en las imágenes.
 
 *Si vamos atrasados:* Hacer los cuatro clics seguidos y decir solo la última frase.  
-*123 palabras · 57 s*
+*132 palabras · 61 s*
 
-### 5 · Decisión de registry — Joaquín Acosta · 3:10 – 3:50
+### 5 · Decisión de registry — Joaquín Acosta · 3:10 – 3:55
 
 *En pantalla:* GitLab interno caído. Clic: aparece Docker Hub. Clic: aprobación y contrapartida.  
 *Idea que tiene que quedar:* **Elegimos un registro que no dependa de un servidor que se cae.**
@@ -118,7 +118,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir el motivo (dos días caído) y la contrapartida.  
 *88 palabras · 40 s*
 
-### 6 · Credenciales — Joaquín Acosta · 3:50 – 4:25
+### 6 · Credenciales — Joaquín Acosta · 3:55 – 4:30
 
 *En pantalla:* Variables de GitLab y dos caminos. Clic: puntos animados y acceso restringido. Clic: rama no protegida bloqueada.  
 *Idea que tiene que quedar:* **Las credenciales solo llegan a la rama protegida, y la instancia solo puede leer.**
@@ -134,7 +134,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir solo la primera frase y la de solo lectura.  
 *77 palabras · 35 s*
 
-### 7 · Controles de seguridad — Tomás Mina · 4:25 – 4:50
+### 7 · Controles de seguridad — Tomás Mina · 4:30 – 4:55
 
 *En pantalla:* Cuatro filas, aparecen solas. Sin clics.  
 *Idea que tiene que quedar:* **Cuatro controles automáticos, cada uno con un rol claro.**
@@ -150,7 +150,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Nombrar las cuatro herramientas con su rol, sin la frase de los reportes.  
 *65 palabras · 28 s*
 
-### 8 · Hallazgos — Tomás Mina · 4:50 – 5:35
+### 8 · Hallazgos — Tomás Mina · 4:55 – 5:40
 
 *En pantalla:* Cuadrados por imagen y números a la derecha. Clic: aparecen las correcciones.  
 *Idea que tiene que quedar:* **El pipeline frenó lo que tenía que frenar, y todo se corrigió sin excepciones.**
@@ -162,7 +162,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir seis de siete, catorce críticas, ejecución remota en Facturas y que se corrigieron todas.  
 *99 palabras · 44 s*
 
-### 9 · Política ante vulnerabilidades — Tomás Mina · 5:35 – 6:25
+### 9 · Política ante vulnerabilidades — Tomás Mina · 5:40 – 6:30
 
 *En pantalla:* Cinco carriles. Clic: los tres que cortan. Clic: advertencias. Clic: caso real sin parche.  
 *Idea que tiene que quedar:* **Lo crítico corta siempre, incluso sin parche; lo menor se informa.**
@@ -180,7 +180,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir la regla (crítica corta aunque no tenga parche) y el caso de Pagos y Tarjetas.  
 *102 palabras · 47 s*
 
-### 10 · Qué pasa si algo falla — Francisco Reinaudo · 6:25 – 7:15
+### 10 · Qué pasa si algo falla — Francisco Reinaudo · 6:30 – 7:20
 
 *En pantalla:* Arquitectura con tráfico animado. Cuatro clics: cae Pagos, se reinicia, falla el externo, cae la instancia.  
 *Idea que tiene que quedar:* **Un servicio caído no tira el resto; la instancia única sí, y eso es lo que falta resolver.**
@@ -198,7 +198,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Hacer los cuatro clics y decir solo la frase de la instancia y el costo.  
 *107 palabras · 51 s*
 
-### 11 · El error que más nos enseñó — Francisco Reinaudo · 7:15 – 7:55
+### 11 · El error que más nos enseñó — Francisco Reinaudo · 7:20 – 8:00
 
 *En pantalla:* Antes: la imagen viaja y se corta. Clic: aparece el después.  
 *Idea que tiene que quedar:* **Un problema de tiempo nos llevó a la decisión técnica más importante del sprint.**
@@ -210,7 +210,7 @@ La pregunta para cada frase: *¿esto es específico de nuestro trabajo o es teor
 *Si vamos atrasados:* Decir el problema en una frase y la decisión: un único trabajo por imagen.  
 *92 palabras · 41 s*
 
-### 12 · Cierre — Francisco Reinaudo · 7:55 – 8:25
+### 12 · Cierre — Francisco Reinaudo · 8:00 – 8:25
 
 *En pantalla:* Logrado y próximo sprint. Clic final: pasa a la slide de consultas.  
 *Idea que tiene que quedar:* **Camino automático y verificado; el próximo riesgo es la instancia única.**
@@ -237,7 +237,7 @@ Nadie ejecuta comandos para desplegar, así que no hay error humano ni dependenc
 La publicación se corta igual: nuestra política no tiene excepciones para lo crítico. Nos pasó en Pagos y Tarjetas, y la resolvimos cambiando a otra variante oficial de la imagen donde ya estaba corregida. Si no existiera ninguna variante corregida, evaluaríamos si el componente afectado se usa de verdad y documentaríamos una excepción con responsable y fecha de revisión, pero sería una decisión consciente, no un desvío silencioso. (Slide 9)
 
 **Para pensar 3 · ¿Qué parte del pipeline ahorra más tiempo gracias al paralelismo?**  
-La construcción y el análisis de las siete imágenes: corren a la vez, así que la etapa dura lo que la más pesada (Facturas o la base de datos) y no la suma de las siete. Los tres controles previos también corren en paralelo. (Slide 4)
+La construcción y el análisis de las siete imágenes: corren a la vez, así que la etapa dura lo que la más pesada (Facturas o la base de datos) y no la suma de las siete. El pipeline completo tarda 15 minutos; los mismos trabajos uno detrás de otro sumarían 59 minutos y 42 segundos: cuatro veces más. Los tres controles previos también corren en paralelo. (Slide 4)
 
 **Para pensar 4 · Si la aplicación estuviera caída una hora, ¿qué impacto tendría y qué falta para reducirlo?**  
 Con nuestros supuestos (1.500 operaciones por hora, 40 dólares promedio, 2 % de comisión), unos 1.200 dólares por hora, más reclamos y pérdida de confianza. Hoy lo mitigan el reinicio automático, que un servicio caído no tire al resto y la verificación en cada despliegue. Falta monitoreo con alertas, respaldo de la base, una segunda instancia y volver solos a la versión anterior. (Slide 10)
@@ -255,7 +255,10 @@ Cada imagen se etiqueta con el identificador completo del commit que la generó;
 Con un token de solo lectura guardado como variable protegida y enmascarada. Los tokens de escritura nunca salen del pipeline. La sesión se borra al terminar, también si hay un error.
 
 **El entorno de AWS que usamos cambia instancia, IP y llaves cada dos horas. ¿Cómo lo resuelven?**  
-Al iniciar cada sesión creamos la instancia con nuestro script, que abre solo HTTPS al público y el acceso remoto solo para nuestra dirección y la del runner. Después actualizamos en GitLab la dirección, la llave y la huella del servidor, y el pipeline despliega solo. Es el único paso manual, y está documentado. Los datos de la base no sobreviven a una sesión nueva: es una limitación del entorno.
+Al iniciar cada sesión creamos la instancia con nuestro script, que abre solo HTTPS al público y el acceso remoto solo para nuestra dirección y la del runner. Después actualizamos en GitLab la dirección, la llave y la huella del servidor, y el pipeline despliega solo. Es el único paso manual, y está documentado. Los datos de la base no sobreviven a una sesión nueva: es una limitación del entorno. Para esta entrega alcanzó con una sola sesión.
+
+**¿Cómo se conecta el pipeline a la instancia?**  
+Por acceso remoto (SSH), que la instancia solo acepta desde dos direcciones: la de un integrante y la de salida del runner. Para conocer la dirección del runner agregamos un trabajo manual de diagnóstico de red; con ese dato, el script que crea la instancia la habilita en el grupo de seguridad. Además, el pipeline verifica la identidad del servidor antes de conectarse, así que no se conecta a una máquina distinta de la esperada.
 
 **¿Por qué Docker Hub y no el registro de GitLab?**  
 El GitLab interno estuvo dos días caído en pleno sprint y su registro no estaba habilitado para el proyecto. Lo planteamos y se aprobó el cambio para el despliegue en AWS. La contrapartida es depender de un proveedor externo y de sus límites de descarga.
@@ -288,7 +291,7 @@ El certificado es autofirmado y viene dentro de la imagen; generarlo por instanc
 
 ## Antes de presentar
 
-- [ ] Completar el tiempo «en serie» de la slide 4 (`DATA.tiempos.serie`) sumando la duración de todos los jobs del pipeline aprobado; y las duraciones reales de imágenes y despliegue (`DATA.duraciones`).
+- [ ] Opcional: cargar la duración real de cada job de imagen y del despliegue (`DATA.duraciones`) para que las barras de la slide 4 sean exactas. Los totales (15 min en paralelo, 59:42 en serie) ya son reales.
 - [ ] Unir el multistage de Clientes y Pagos (rama `feature/tp2`) con `feat/tomi` antes de la entrega: la slide 2 lo afirma.
 - [ ] Acordar entre todos los supuestos de negocio de la slide 10 (`DATA.negocio`) y saber justificarlos.
 - [ ] Abrir `sprint-demo.html` en Chrome o Edge, tecla **F** (pantalla completa) y **P** (vista del orador). Probar el control remoto o las flechas.

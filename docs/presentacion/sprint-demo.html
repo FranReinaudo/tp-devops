@@ -496,7 +496,7 @@ Así recorre el pipeline un cambio, de izquierda a derecha en el tiempo.
 [CLIC] Primero se valida la configuración y corren en paralelo tres controles: código, Dockerfiles y configuración. Los ejecuta un runner liviano, porque no necesitan construir imágenes. Si cualquiera falla, no se construye nada.
 [CLIC] Si pasan, arrancan siete trabajos en paralelo, uno por imagen, en el runner que sí puede construir. Cada uno construye, analiza y, solo si no hay nada crítico, publica.
 [CLIC] Al final se despliega en AWS y el mismo trabajo verifica por HTTPS la web y las cinco APIs. Si una no responde, el pipeline queda en rojo.
-[CLIC] Todo tarda unos quince minutos; en serie tardaría [completar]. El paralelismo de las imágenes es lo que más tiempo nos ahorra.
+[CLIC] Todo tarda unos quince minutos. Uno detrás de otro, los mismos trabajos tardarían casi una hora: el paralelismo nos ahorra tres cuartas partes del tiempo, sobre todo en las imágenes.
 
 [Si vamos atrasados: Hacer los cuatro clics seguidos y decir solo la última frase.]</div>
 </section>
@@ -530,7 +530,7 @@ Así recorre el pipeline un cambio, de izquierda a derecha en el tiempo.
       <span class="pill warn"><svg class="ic"><use href="#i-alert"/></svg>Contrapartida: dependemos de un proveedor externo y de sus límites de descarga</span>
     </div>
   </div>
-  <div class="notes" data-speaker="Joaquín Acosta" data-from="3:10" data-to="3:50">IDEA: Elegimos un registro que no dependa de un servidor que se cae.
+  <div class="notes" data-speaker="Joaquín Acosta" data-from="3:10" data-to="3:55">IDEA: Elegimos un registro que no dependa de un servidor que se cae.
 
 Una decisión de este sprint. El plan era publicar en el GitLab interno, pero ese servidor estuvo dos días fuera de servicio y su registro de imágenes no estaba habilitado para nuestro proyecto. Si el despliegue depende de eso, cada caída frena las entregas.
 [CLIC] Lo planteamos, se aprobó el cambio y pasamos a Docker Hub, que no depende de esa infraestructura y al que la instancia en AWS llega directamente.
@@ -575,7 +575,7 @@ Una decisión de este sprint. El plan era publicar en el GitLab interno, pero es
       <div class="xmark" style="left:698px;top:330px" data-step="2"><svg class="ic"><use href="#i-x"/></svg></div>
     </div>
   </div>
-  <div class="notes" data-speaker="Joaquín Acosta" data-from="3:50" data-to="4:25">IDEA: Las credenciales solo llegan a la rama protegida, y la instancia solo puede leer.
+  <div class="notes" data-speaker="Joaquín Acosta" data-from="3:55" data-to="4:30">IDEA: Las credenciales solo llegan a la rama protegida, y la instancia solo puede leer.
 
 Ninguna credencial está en el repositorio ni en el pipeline. Son variables protegidas de GitLab, y los tokens además están enmascarados, así que no aparecen en los registros.
 [CLIC] Para publicar se usa un token de escritura. Para desplegar, la instancia recibe uno de solo lectura y una llave de acceso remoto, que solo se acepta desde dos direcciones autorizadas.
@@ -598,7 +598,7 @@ Tomás sigue con seguridad.
     </div>
     <div class="ctl-foot" data-enter style="--i:5"><svg class="ic"><use href="#i-file"/></svg>Los reportes quedan descargables siete días, aunque el control falle.</div>
   </div>
-  <div class="notes" data-speaker="Tomás Mina" data-from="4:25" data-to="4:50">IDEA: Cuatro controles automáticos, cada uno con un rol claro.
+  <div class="notes" data-speaker="Tomás Mina" data-from="4:30" data-to="4:55">IDEA: Cuatro controles automáticos, cada uno con un rol claro.
 
 Cada cambio pasa por cuatro controles automáticos.
 Antes de construir, Semgrep busca fallas de seguridad en el código, Hadolint revisa los Dockerfiles en busca de errores y malas prácticas, y yamllint y Ruff validan que la configuración y los scripts estén bien escritos.
@@ -626,7 +626,7 @@ Los reportes quedan descargables siete días, aunque el control falle.
     </div>
     <div class="fnote">Fuente: reportes de Trivy del pipeline. Tras las correcciones, las siete imágenes se publicaron sin vulnerabilidades críticas.</div>
   </div>
-  <div class="notes" data-speaker="Tomás Mina" data-from="4:50" data-to="5:35">IDEA: El pipeline frenó lo que tenía que frenar, y todo se corrigió sin excepciones.
+  <div class="notes" data-speaker="Tomás Mina" data-from="4:55" data-to="5:40">IDEA: El pipeline frenó lo que tenía que frenar, y todo se corrigió sin excepciones.
 
 ¿Qué encontraron? La primera vez que el pipeline corrió completo, frenó seis de las siete imágenes: catorce vulnerabilidades críticas. Nueve estaban en Facturas, y una permitía ejecutar código de forma remota, el peor caso para una fintech.
 [CLIC] Ninguna se aceptó como excepción; todas se corrigieron. En Facturas actualizamos el framework y, como era un cambio grande, agregamos una prueba funcional que corre antes de generar la imagen. En Clientes actualizamos una librería. En Transacciones y en la base recompilamos con versiones corregidas, y en Pagos y Tarjetas cambiamos la imagen base. Hoy las siete se publican sin vulnerabilidades críticas.
@@ -647,7 +647,7 @@ Los reportes quedan descargables siete días, aunque el control falle.
       <div class="lane" data-step="3"><div class="sev" style="background:var(--accent-soft)"><span class="circle amber"><svg class="ic"><use href="#i-alert"/></svg></span>Caso real: sin parche</div><svg class="ic arr"><use href="#i-arrow"/></svg><div class="dec exc"><svg class="ic" style="color:var(--accent)"><use href="#i-layers"/></svg><span><b>Cambiamos la imagen base</b> en Pagos y Tarjetas</span></div></div>
     </div>
   </div>
-  <div class="notes" data-speaker="Tomás Mina" data-from="5:35" data-to="6:25">IDEA: Lo crítico corta siempre, incluso sin parche; lo menor se informa.
+  <div class="notes" data-speaker="Tomás Mina" data-from="5:40" data-to="6:30">IDEA: Lo crítico corta siempre, incluso sin parche; lo menor se informa.
 
 Todo esto responde a una política deliberadamente estricta.
 [CLIC] Si falla un control previo, no se construye ninguna imagen; ya nos pasó con el control de código. Si una imagen tiene una vulnerabilidad crítica, no se publica, tenga parche o no. Y si el análisis falla, también se corta.
@@ -694,7 +694,7 @@ Francisco cierra.
       </div>
     </div>
   </div>
-  <div class="notes" data-speaker="Francisco Reinaudo" data-from="6:25" data-to="7:15">IDEA: Un servicio caído no tira el resto; la instancia única sí, y eso es lo que falta resolver.
+  <div class="notes" data-speaker="Francisco Reinaudo" data-from="6:30" data-to="7:20">IDEA: Un servicio caído no tira el resto; la instancia única sí, y eso es lo que falta resolver.
 
 ¿Qué pasa si algo falla? Todo el tráfico entra por una única puerta segura, que lo reparte entre las cinco APIs.
 [CLIC] Si Pagos deja de responder, el resto de la aplicación sigue atendiendo.
@@ -736,7 +736,7 @@ Francisco cierra.
       </div>
     </div>
   </div>
-  <div class="notes" data-speaker="Francisco Reinaudo" data-from="7:15" data-to="7:55">IDEA: Un problema de tiempo nos llevó a la decisión técnica más importante del sprint.
+  <div class="notes" data-speaker="Francisco Reinaudo" data-from="7:20" data-to="8:00">IDEA: Un problema de tiempo nos llevó a la decisión técnica más importante del sprint.
 
 Un error que nos enseñó mucho. Al principio, cada imagen pasaba por tres trabajos separados y viajaba de uno a otro como archivo del pipeline. Con las livianas funcionaba, pero Facturas y la base de datos son tan grandes que la transferencia se cortaba por tiempo, aunque se hubieran construido bien.
 [CLIC] Ahí tomamos la decisión técnica más importante del sprint: un único trabajo por imagen. La imagen ya no viaja, solo los reportes, y además garantizamos que se publica exactamente lo que se escaneó. Cedimos algo de detalle por etapa en GitLab.
@@ -770,7 +770,7 @@ Un error que nos enseñó mucho. Al principio, cada imagen pasaba por tres traba
       </div>
     </div>
   </div>
-  <div class="notes" data-speaker="Francisco Reinaudo" data-from="7:55" data-to="8:25">IDEA: Camino automático y verificado; el próximo riesgo es la instancia única.
+  <div class="notes" data-speaker="Francisco Reinaudo" data-from="8:00" data-to="8:25">IDEA: Camino automático y verificado; el próximo riesgo es la instancia única.
 
 En resumen, hoy cada cambio llega a AWS en unos quince minutos, sin intervención manual y con controles que frenan lo crítico. El próximo sprint apunta al riesgo principal que queda, la instancia única: alertas, respaldo diario de la base, una segunda instancia y volver solos a la versión anterior si un despliegue falla.
 [CLIC] Muchas gracias. Quedamos atentos a sus preguntas.
@@ -819,7 +819,7 @@ const DATA = {
   borrador: false,
   tiempos: {
     commitAProduccion: 15,   // min, pipeline #17376 (15 min 5 s)
-    serie: null,             // min, suma de la duración de todos los jobs
+    serie: 60,               // min, suma de la duración de todos los jobs: 59 min 42 s (pipeline #17376)
     paralelo: 15             // min, duración real del pipeline #17376
   },
   // Duraciones en minutos para las proporciones del gráfico de la slide 4.
@@ -868,7 +868,8 @@ $$('.val').forEach(el => {
   const imgStart = ctlStart + Math.max(...d.controles);
   const imgEnd = imgStart + Math.max(...imgs.map(([k]) => d[k]));
   const par = imgEnd + d.despliegue;
-  const serie = d.validacion + d.controles.reduce((a,b)=>a+b,0) + imgs.reduce((a,[k])=>a+d[k],0) + d.despliegue;
+  // El largo de la barra "en serie" usa el dato real si está cargado; si no, la suma de las duraciones.
+  const serie = DATA.tiempos.serie ?? (d.validacion + d.controles.reduce((a,b)=>a+b,0) + imgs.reduce((a,[k])=>a+d[k],0) + d.despliegue);
   g.style.setProperty('--par', par); g.style.setProperty('--serie', serie);
   let h = '';
   h += `<div class="g-row"><div class="g-lbl">Validación</div><div class="g-track"><div class="bar" data-step="1" style="--s:0;--d:${d.validacion}"><div class="fill"><span class="v" style="background:var(--c1)"></span></div></div></div></div>`;

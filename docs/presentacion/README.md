@@ -47,8 +47,7 @@ verificación HTTPS. La slide 13 queda en pantalla durante las consultas (fuera 
 Los valores que faltan aparecen como **X con borde punteado ámbar**. Se completan en el objeto
 `DATA`, al inicio del `<script>` de `sprint-demo.html`:
 
-- `DATA.tiempos.serie`: suma de la duración de todos los jobs del pipeline #17376 (pestaña Jobs).
-- `DATA.duraciones`: validación y controles ya son reales; imágenes y despliegue son estimados.
+- `DATA.duraciones` (opcional): validación y controles ya son reales; imágenes y despliegue son estimados. Los totales sí son reales: 15 min en paralelo y 59:42 en serie.
 - `DATA.negocio`: supuestos del costo de una hora sin servicio (hoy son ilustrativos).
 - `DATA.hallazgos`: bloqueos de la primera ejecución real (las correcciones ya pasaron en #17376).
 
