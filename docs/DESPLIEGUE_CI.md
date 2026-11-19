@@ -8,20 +8,29 @@ reinicio automatico y HTTPS como unico puerto publicado.
 
 ## Estado de esta etapa
 
-Preparado para una EC2 Ubuntu Server 26.04 amd64 accesible por SSH. Instala
+**Ejecutado y verificado contra AWS** en el pipeline
+[#17376](https://labsys.frc.utn.edu.ar/gitlab/desarrollo-y-operaciones-devops/tps-2026/grupo-14/tp-1-devops/-/pipelines/17376)
+(commit `bc5637c`, rama `feat/tomi`, 19/11/2026). El job desplego en la instancia
+`i-0eea02e0997a84170` (`tp1-g14-918e4385`, IP `13.218.238.98`), creada con
+`create_ec2.py` en la misma sesion del sandbox, y aprobo la verificacion HTTPS
+de la web y las cinco APIs. Las capturas estan en la seccion 5 del
+[README](../README.md#5-evidencias-pipeline-y-aplicación-en-aws-en-una-misma-sesión).
+
+Funciona sobre una EC2 Ubuntu Server 26.04 amd64 accesible por SSH. Instala
 Docker y Compose si faltan y despliega desde cero en `$HOME/tp1-devops`.
-La creacion de EC2, Security Group y llave se configura en el siguiente paso;
-este job no ejecuta `create_ec2.py` ni necesita credenciales de la API de AWS.
-No se ejecuto contra AWS durante la preparacion local.
+Este job no ejecuta `create_ec2.py` ni necesita credenciales de la API de AWS:
+la instancia, el Security Group y la llave se crean antes, desde una PC.
 
 El job solo aparece con `DEPLOY_ENABLED=true`, la rama seleccionada en
 `DEPLOY_BRANCH` y proteccion de rama. Se ejecuta automaticamente al aprobar
-los jobs anteriores. Por ahora dejar `DEPLOY_ENABLED` sin definir.
+los jobs anteriores. Para la verificacion se uso `DEPLOY_BRANCH=feat/tomi`;
+para la entrega corresponde `main`. Fuera de una sesion activa del sandbox,
+dejar `DEPLOY_ENABLED` sin definir: la EC2 anterior ya no existe y el job fallaria.
 `resource_group` serializa despliegues; `interruptible: false` evita que una
 pipeline nueva cancele automaticamente un despliegue en curso. No ejecutar
 pipelines viejas para desplegar salvo rollback deliberado.
 
-## Variables a configurar en el siguiente paso
+## Preparacion de cada sesion del sandbox
 
 ### Antes de crear la EC2: acceso del runner
 
@@ -47,6 +56,8 @@ a un estado existente no crea otra instancia. No ejecutar `deploy.py` local
 despues de crear: el despliegue de Parte 2 lo hara GitLab.
 
 Referencia: [reglas de Security Groups de AWS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-rules-reference.html).
+
+### Variables de GitLab
 
 Todas deben estar protegidas. Los tokens deben estar enmascarados, sin expansion.
 Los archivos multilinea pueden no admitir Masked: nunca imprimirlos en el log

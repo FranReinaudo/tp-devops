@@ -13,9 +13,17 @@ Grupo 14 — *FinTech Nova*
 > Docker Hub usa tokens de lectura/escritura en variables enmascaradas y
 > protegidas; el push se limita a ramas protegidas fuera de merge requests.
 > Configuración y pruebas: [Parte 2](docs/PARTE_2.md). Se agregaron SAST, revisión de
-> Dockerfiles y linting, pendientes de su primera ejecución en GitLab. Falta el
-> despliegue desde CI. El warning de MySqlConnector 2.3.7 observado
-> en el build de tarjetas queda pendiente de análisis y corrección.
+> Dockerfiles y linting como controles previos a las imágenes. El warning de
+> MySqlConnector 2.3.7 observado en el build de tarjetas queda pendiente de
+> análisis y corrección.
+>
+> **Verificado en el pipeline #17376** (commit `bc5637c`, 19/11/2026): aprobaron
+> `sast`, `dockerfiles` y `lint`, y **las siete imágenes pasaron el control de
+> CRITICAL de Trivy** y se publicaron. Las correcciones descritas en las secciones
+> "Hallazgo de CI" de abajo quedan así confirmadas por build y reescaneo reales.
+> El job `desplegar-ec2` desplegó esas mismas imágenes en AWS y verificó la web y
+> las cinco APIs por HTTPS. Los textos "pendiente de build y reescaneo" de cada
+> hallazgo se conservan como registro de cómo se llegó a la corrección.
 
 ---
 

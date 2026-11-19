@@ -24,13 +24,18 @@ La segunda prueba no demuestra que el runner tenga prohibido Docker-in-Docker;
 simplemente no se necesita para su uso previsto. La concurrencia del laboratorio
 determina cuántos builds pueden ejecutarse simultáneamente.
 
-## Pipeline implementado hasta ahora
+## Pipeline implementado
 
-El grupo confirmó que los controles y las siete publicaciones aprobaron en
-GitLab. Se preparó el job `desplegar-ec2`, deshabilitado hasta configurar las
-variables de la sesión AWS. Selecciona las imágenes por digest a partir de los
-artifacts de esa misma pipeline. Variables, alcance y pruebas en
-[DESPLIEGUE_CI.md](DESPLIEGUE_CI.md). Aún falta ejecutarlo contra una EC2 real.
+El pipeline completo está **verificado de punta a punta** en el pipeline
+[#17376](https://labsys.frc.utn.edu.ar/gitlab/desarrollo-y-operaciones-devops/tps-2026/grupo-14/tp-1-devops/-/pipelines/17376)
+(commit `bc5637c`, rama `feat/tomi`, 19/11/2026): 13 jobs en verde en 15 min 5 s.
+Aprobaron la validación de Compose, los tres controles, las siete
+publicaciones y el job `desplegar-ec2`, que desplegó en la EC2 de esa sesión
+(`13.218.238.98`) las imágenes seleccionadas por digest a partir de los
+artifacts de ese mismo pipeline y verificó la web y las cinco APIs por HTTPS.
+Variables, alcance y pruebas del despliegue en [DESPLIEGUE_CI.md](DESPLIEGUE_CI.md).
+Las capturas de esa ejecución y de la aplicación en AWS están en la sección 5
+del [README](../README.md#5-evidencias-pipeline-y-aplicación-en-aws-en-una-misma-sesión).
 
 ```mermaid
 flowchart LR
@@ -66,8 +71,8 @@ se informan y deben revisarse; no hay excepciones automáticas.
 Los reportes se conservan siete días mediante `artifacts: when: always`, incluso
 si falla el control. No se exportan imágenes a archivos ni se suben como artifacts.
 Cada imagen aprobada se publica independientemente; si otra falla, puede haber
-una entrega parcial en Docker Hub. El futuro deploy deberá esperar que todos
-los jobs terminen correctamente antes de desplegar el commit.
+una entrega parcial en Docker Hub. Por eso el deploy declara `needs` sobre los
+siete jobs de la matriz: solo corre si todas las imágenes del commit se publicaron.
 
 ## Variables de Docker Hub
 
@@ -90,8 +95,8 @@ Crear los tokens en la configuración de la cuenta de Docker Hub y pegarlos
 directamente en las variables. La autenticación usa `--password-stdin` y un
 directorio temporal fuera de los artifacts, eliminado al terminar el script.
 
-Para publicar desde `feat/tomi`, proteger específicamente esa rama antes de
-ejecutar un nuevo pipeline. Alternativamente publicar desde `main` protegida.
+La verificación se hizo publicando desde `feat/tomi`, protegida específicamente
+para eso. La entrega publica desde `main`, que debe estar protegida para que el push ocurra.
 No hace falta quitar la protección de los tokens para probar: las ramas no
 protegidas generan reportes pero omiten el push explícitamente.
 
@@ -111,13 +116,19 @@ protegidas generan reportes pero omiten el push explícitamente.
    simula Docker para verificar que fallos de build, escaneo o control impidan el
    push, y que una rama no protegida nunca publique. No sustituye la prueba real.
 
-Esta etapa todavía no demuestra cumplimiento completo del TP2. Quedan pendientes:
+Estado de los pendientes que tenía esta etapa:
 
-1. Conservar evidencias de los controles aprobados y revisar las alertas SAST restantes.
-2. Conservar capturas del pipeline y referencias de las imágenes publicadas.
-3. Configurar EC2 y las variables CI/CD y ejecutar el job de despliegue preparado.
-4. Verificación HTTPS de web y cinco APIs y evidencias de una sesión de AWS.
-5. Documentación general y demo de hasta diez minutos.
+| Pendiente | Estado |
+| --- | --- |
+| Evidencias de los controles aprobados | Hecho: pipeline #17376, reportes en los artifacts |
+| Capturas del pipeline y referencias de las imágenes publicadas | Hecho: [`docs/e2-evidencias/`](e2-evidencias) y sección 6 del README |
+| Configurar EC2 y variables CI/CD y ejecutar el despliegue | Hecho: `desplegar-ec2` aprobado en #17376 |
+| Verificación HTTPS de web y cinco APIs, evidencias de una sesión de AWS | Hecho: verificación dentro del job y capturas de la misma sesión |
+| Documentación general y demo de hasta diez minutos | Hecho: [README](../README.md) y [`presentacion/`](presentacion) |
+| Revisar las alertas SAST no bloqueantes (`WARNING`/`INFO`) | **Pendiente** |
+
+Las mejoras que siguen pendientes para una próxima iteración están listadas en la
+sección 4.2 del [README](../README.md#42-pendientes).
 
 Referencia: [GitLab CI/CD YAML](https://docs.gitlab.com/ci/yaml/).
 Autenticación: [Docker Hub tokens](https://docs.docker.com/security/access-tokens/).
@@ -132,7 +143,8 @@ en las instrucciones `RUN` de `api-clientes/Dockerfile` (salida 3 con `--strict`
 La imagen ya había construido correctamente: este resultado corresponde al
 analizador, no a un fallo de Docker. Se reescribieron esas instrucciones en
 formato exec JSON manteniendo los comandos y el usuario final `app`.
-La corrección debe confirmarse ejecutando Semgrep en un pipeline nuevo.
+La corrección quedó confirmada: en el pipeline #17376 `sast` aprobó con `--strict`,
+que hace fallar el job ante cualquier error de parseo.
 El job ahora imprime los errores del JSON antes de conservar la salida fallida
 del motor; no se desactiva `--strict` ni se excluye el Dockerfile.
 
