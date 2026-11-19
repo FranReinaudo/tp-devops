@@ -3,7 +3,8 @@
 > **Parte 2 en desarrollo:** el pipeline construye, escanea y publica las imágenes
 > en Docker Hub. Se agregaron SAST, revisión de Dockerfiles y linting como controles
 > previos. Estado, variables, diagramas y pruebas en [docs/PARTE_2.md](docs/PARTE_2.md).
-> El despliegue desde CI todavía está pendiente; las evidencias de AWS de este
+> El job de despliegue está preparado y pendiente de configurar y probar en AWS:
+> [guía de despliegue CI](docs/DESPLIEGUE_CI.md). Las evidencias de AWS de este
 > README corresponden a la Parte 1.
 
 **Grupo 14** — Desarrollo y Operaciones (DevOps), UTN FRC

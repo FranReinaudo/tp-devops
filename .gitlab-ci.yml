@@ -2,6 +2,7 @@ stages:
   - validacion
   - controles
   - imagenes
+  - despliegue
 
 workflow:
   rules:
@@ -100,8 +101,11 @@ lint:
       sh -n ci/image.sh > reports/controles/lint/shell.txt 2>&1 || status=1
       python -m unittest discover -s tests -p test_sast_policy.py \
         > reports/controles/lint/policy-tests.txt 2>&1 || status=1
+      python -m unittest discover -s tests -p test_ci_deploy.py \
+        > reports/controles/lint/deploy-tests.txt 2>&1 || status=1
       cat reports/controles/lint/yamllint.txt reports/controles/lint/ruff.json reports/controles/lint/shell.txt
       cat reports/controles/lint/policy-tests.txt
+      cat reports/controles/lint/deploy-tests.txt
       exit "$status"
 
 # Daemon temporal en la red del job; configuracion probada en el laboratorio.
@@ -145,4 +149,30 @@ construir-escanear-publicar:
     name: "reports-${SERVICE}-${CI_COMMIT_SHORT_SHA}"
     paths:
       - reports/${SERVICE}/
+    expire_in: 7 days
+
+desplegar-ec2:
+  stage: despliegue
+  image: python:3.12-slim
+  interruptible: false
+  resource_group: ec2-sandbox
+  timeout: 30m
+  needs:
+    - job: construir-escanear-publicar
+      artifacts: true
+  rules:
+    - if: '$DEPLOY_ENABLED == "true" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $DEPLOY_BRANCH'
+      when: on_success
+    - when: never
+  environment:
+    name: aws-sandbox
+    url: https://$EC2_HOST
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends openssh-client
+  script:
+    - python ci/deploy_ec2.py
+  artifacts:
+    when: on_success
+    paths:
+      - reports/deploy/deployment.json
     expire_in: 7 days

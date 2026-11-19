@@ -1,0 +1,94 @@
+# Despliegue desde GitLab a EC2
+
+El job `desplegar-ec2` usa `runner-without-dind`. Espera las siete publicaciones,
+comprueba que cada artifact corresponda al SHA y repositorio esperado y genera
+un override de Compose con los digests publicados. No construye ni vuelve a
+publicar imagenes. El Compose principal conserva recursos, red, volumen de DB,
+reinicio automatico y HTTPS como unico puerto publicado.
+
+## Estado de esta etapa
+
+Preparado para una EC2 Ubuntu Server 26.04 amd64 accesible por SSH. Instala
+Docker y Compose si faltan y despliega desde cero en `$HOME/tp1-devops`.
+La creacion de EC2, Security Group y llave se configura en el siguiente paso;
+este job no ejecuta `create_ec2.py` ni necesita credenciales de la API de AWS.
+No se ejecuto contra AWS durante la preparacion local.
+
+El job solo aparece con `DEPLOY_ENABLED=true`, la rama seleccionada en
+`DEPLOY_BRANCH` y proteccion de rama. Se ejecuta automaticamente al aprobar
+los jobs anteriores. Por ahora dejar `DEPLOY_ENABLED` sin definir.
+`resource_group` serializa despliegues; `interruptible: false` evita que una
+pipeline nueva cancele automaticamente un despliegue en curso. No ejecutar
+pipelines viejas para desplegar salvo rollback deliberado.
+
+## Variables a configurar en el siguiente paso
+
+Todas deben estar protegidas. Los tokens deben estar enmascarados, sin expansion.
+Los archivos multilinea pueden no admitir Masked: nunca imprimirlos en el log
+ni habilitar CI_DEBUG_TRACE. Las variables deben estar disponibles para el
+entorno `aws-sandbox` (o scope `*`).
+
+| Variable | Tipo | Contenido |
+|---|---|---|
+| `DEPLOY_ENABLED` | Variable | `true` solo al tener todo preparado |
+| `DEPLOY_BRANCH` | Variable | `feat/tomi` inicialmente; `main` para la entrega |
+| `EC2_HOST` | Variable | IP publica o DNS de la instancia de la sesion |
+| `EC2_USER` | Variable | `ubuntu` (valor predeterminado) |
+| `SSH_PRIVATE_KEY` | File | Clave privada de esa EC2, terminada en salto de linea |
+| `SSH_KNOWN_HOSTS` | File | Clave publica SSH del servidor verificada por un canal confiable |
+| `DB_ENV` | File | Contenido completo del `.env` de DB |
+| `API_CLIENTES_ENV` | File | Contenido completo del `.env` de clientes |
+| `API_PAGOS_ENV` | File | Contenido completo del `.env` de pagos |
+| `API_FACTURAS_ENV` | File | Contenido completo del `.env` de facturas |
+| `API_TRANSACCIONES_ENV` | File | Contenido completo del `.env` de transacciones |
+| `API_TARJETAS_ENV` | File | Contenido completo del `.env` de tarjetas |
+| `DOCKERHUB_PULL_USER` | Variable | Cuenta para descargar las siete imagenes |
+| `DOCKERHUB_PULL_TOKEN` | Variable | PAT de solo lectura de esa cuenta |
+
+Se reutilizan `DOCKERHUB_USER_1` y `DOCKERHUB_USER_2` para validar repositorios.
+La cuenta de pull debe poder leer los siete repositorios: si son publicos basta
+una cuenta; si se privatizan debe tener acceso a todos. No se envian los tokens
+de escritura de los builds a EC2. El login remoto recibe el PAT por stdin y su
+configuracion temporal se borra al terminar esa sesion, tambien ante errores.
+
+Los `.env` deben conservar los nombres de bases y credenciales coherentes con
+`db/init-scripts` y los ejemplos por servicio. Cambiar passwords en variables
+no cambia automaticamente los usuarios de una DB ya inicializada.
+Los secretos se transfieren por SSH y quedan con permisos 600. No se guardan
+como artifacts. El paquete contiene solo Compose, su override y los `.env`;
+los scripts de inicializacion ya forman parte de la imagen de DB.
+
+El Security Group debe permitir 443 y SSH desde la salida publica del runner,
+no solo desde la PC del integrante. Mantener 80 y los puertos de DB/APIs cerrados.
+Cada sesion del sandbox requiere revisar IP, llave y clave de host. No obtener
+`known_hosts` con un `ssh-keyscan` sin verificar dentro del job y no desactivar
+`StrictHostKeyChecking`. Procedimiento de referencia:
+[SSH en GitLab CI](https://docs.gitlab.com/ci/jobs/ssh_keys/).
+
+## Comprobacion
+
+1. Sin `DEPLOY_ENABLED`, el push ejecuta los controles e imagenes como antes.
+2. Con variables completas, activar la variable y lanzar una pipeline nueva
+   de la rama elegida. No usar artifacts expirados de una pipeline anterior.
+3. `desplegar-ec2` debe validar los siete artifacts, instalar dependencias,
+   descargar los digests y ejecutar `compose up --wait` sin reconstruir.
+4. El mismo job prueba `/`, `/api/clientes`, `/api/pagos`, `/api/facturas`,
+   `/api/transacciones` y `/api/tarjetas` por HTTPS. Un redirect o error no pasa.
+5. Solo despues de las seis respuestas exitosas genera
+   `reports/deploy/deployment.json` con commit, destino y digests, sin secretos.
+6. En AWS comprobar contenedores y probar CRUD y persistencia para completar
+   la evidencia funcional. Las respuestas HTTP solas no prueban todo el negocio.
+
+Se conserva por ahora el certificado autofirmado de la imagen web y la
+verificacion equivalente a `curl -k` del script de Parte 1. Prueba HTTPS, pero
+no valida identidad TLS. Generar y montar una clave exclusiva por instancia
+en lugar de incluirla en la imagen queda pendiente de mejora.
+
+Un fallo de pull impide ejecutar `up`; un fallo de arranque o HTTPS deja el job
+rojo. No hay rollback automatico ni garantia de cero downtime. No se ejecuta
+`down -v` ni se eliminan volumenes; conservar datos depende de la vida del disco
+de EC2. Las sesiones nuevas del sandbox requieren datos nuevos o restauracion.
+
+Pruebas locales sin AWS: `python -m unittest discover -s tests -p test_ci_deploy.py`.
+Validan publicaciones completas, SHA, digest, repositorio y bloqueo de ramas
+no protegidas. No sustituyen la ejecucion real del job.

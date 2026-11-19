@@ -26,6 +26,12 @@ determina cuántos builds pueden ejecutarse simultáneamente.
 
 ## Pipeline implementado hasta ahora
 
+El grupo confirmó que los controles y las siete publicaciones aprobaron en
+GitLab. Se preparó el job `desplegar-ec2`, deshabilitado hasta configurar las
+variables de la sesión AWS. Selecciona las imágenes por digest a partir de los
+artifacts de esa misma pipeline. Variables, alcance y pruebas en
+[DESPLIEGUE_CI.md](DESPLIEGUE_CI.md). Aún falta ejecutarlo contra una EC2 real.
+
 ```mermaid
 flowchart LR
   V[Validar Compose] --> S[SAST: Semgrep]
@@ -36,6 +42,8 @@ flowchart LR
   L --> B
   B --> A[Artifacts: reportes Trivy y trazabilidad]
   B --> H[Docker Hub: solo si pasa seguridad y la rama esta protegida]
+  H --> E[Desplegar EC2: habilitado por variable y rama seleccionada]
+  E --> P[Verificar web y 5 APIs por HTTPS]
 ```
 
 `validar-compose` valida sin iniciar servicios. Cada job de la matriz ejecuta
@@ -105,9 +113,9 @@ protegidas generan reportes pero omiten el push explícitamente.
 
 Esta etapa todavía no demuestra cumplimiento completo del TP2. Quedan pendientes:
 
-1. Ejecutar los nuevos controles previos en GitLab y revisar los reportes SAST.
+1. Conservar evidencias de los controles aprobados y revisar las alertas SAST restantes.
 2. Conservar capturas del pipeline y referencias de las imágenes publicadas.
-3. Preparación de EC2 y despliegue desde GitLab con secretos en variables CI/CD.
+3. Configurar EC2 y las variables CI/CD y ejecutar el job de despliegue preparado.
 4. Verificación HTTPS de web y cinco APIs y evidencias de una sesión de AWS.
 5. Documentación general y demo de hasta diez minutos.
 
